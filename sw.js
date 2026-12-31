@@ -1,7 +1,7 @@
 /* Offline support. The page is fetched fresh when online; everything else is
    served from the cache at once and refreshed in the background. */
-const CACHE = 'kako-v1';
-const FILES = ['./', 'data.json', 'kana.mp3', 'words.mp3', 'manifest.webmanifest',
+const CACHE = 'kako-v2';
+const FILES = ['./', 'data.v2.json', 'audio/kana.v2.mp3', 'audio/words.v2.mp3', 'manifest.webmanifest',
   'fonts/BIZUDPGothic-Regular.woff2', 'fonts/BIZUDPGothic-Bold.woff2', 'fonts/KleeOne-SemiBold.woff2',
   'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 

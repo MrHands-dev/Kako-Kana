@@ -339,7 +339,7 @@ textarea.note{width:100%;min-height:84px;border-radius:12px;border:1.5px solid v
 }
 
 </style>
-<script>window.KAKO={"target": "web", "version": "2026.12.12-04c3fa3"};</script>
+<script>window.KAKO={"target": "web", "version": "2026.12.31"};</script>
 </head>
 <body>
 <header class="top">
@@ -930,7 +930,7 @@ const Sound = (() => {
       loading[name] = (async () => {
         const c = ensure();
         if (!c) throw new Error('no web audio');
-        const res = await fetch(name + '.mp3');
+        const res = await fetch('audio/' + name + '.v2.mp3');
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const ab = await res.arrayBuffer();
         const buf = await new Promise((ok, bad) => { const p = c.decodeAudioData(ab, ok, bad); if (p && p.then) p.then(ok, bad); });
@@ -969,7 +969,7 @@ const Sound = (() => {
     if (Store.get().settings.voice === 'device' && device(text)) return true;
     const off = DATA.audio[kind] && DATA.audio[kind][key];
     if (!off) return device(text);
-    try { const buf = await load(kind); return await playBuffer(buf, off[0] - 0.03, off[1] + 0.1); }
+    try { const buf = await load(kind); return await playBuffer(buf, off[0] - 0.05, off[1] + 0.17); }
     catch (e) { if (device(text)) return true; toast('Sound could not load. Check your connection.'); return false; }
   }
   try { speechSynthesis.onvoiceschanged = () => { const el = $('#voiceNote'); if (el) el.textContent = voiceNote(); }; } catch (e) { /* no speech */ }
@@ -1967,7 +1967,7 @@ function viewSettings() {
   <div class="opt-row"><div><span class="t">Back up</span><span class="d">Copy your progress as text, or paste a backup to restore it on another device.</span></div><div class="row"><button class="btn line small" data-act="export">Copy backup</button><button class="btn line small" data-act="import">Restore</button></div></div>
   <div class="opt-row"><div><span class="t">Start over</span><span class="d">Clears lessons, reviews and memory hooks.</span></div><button class="btn line small" data-act="reset">Reset progress</button></div>
   ${WEB ? '' : '<div class="opt-row"><div><span class="t">Share Kakō</span><span class="d">Their progress is saved separately from yours.</span></div><claude-share></claude-share></div>'}
-  <p class="credits">Kakō is free, with no ads${WEB ? '' : ' and no account beyond Claude'}. Stroke data: <a href="https://kanjivg.tagaini.net" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0, adapted. Brush rendering: perfect-freehand by Steve Ruiz (MIT). Built-in voice: HTS voice “Mei”, Nagoya Institute of Technology (CC BY 3.0), via Open JTalk. Fonts: Klee One and BIZ UDPGothic (SIL Open Font License). Version ${esc(CFG.version)}.</p>
+  <p class="credits">Kakō is free, with no ads${WEB ? '' : ' and no account beyond Claude'}. Stroke data: <a href="https://kanjivg.tagaini.net" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0, adapted. Brush rendering: perfect-freehand by Steve Ruiz (MIT). Built-in voice: <a href="https://voicevox.hiroshiba.jp" rel="noopener">VOICEVOX:波音リツ</a>. Fonts: Klee One and BIZ UDPGothic (SIL Open Font License). Version ${esc(CFG.version)}.</p>
   </section>`;
 }
 
@@ -2140,7 +2140,7 @@ new MutationObserver(applyTheme).observe(document.documentElement, { attributes:
 async function boot() {
   applyTheme();
   try {
-    const res = await fetch('data.json');
+    const res = await fetch('data.v2.json');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     DATA = await res.json();
   } catch (e) {

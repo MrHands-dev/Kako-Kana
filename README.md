@@ -21,7 +21,7 @@ Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
 ## Credits
 
-- Stroke data: [KanjiVG](https://kanjivg.tagaini.net) by Ulrich Apel, CC BY-SA 3.0, adapted (`data.json`)
+- Stroke data: [KanjiVG](https://kanjivg.tagaini.net) by Ulrich Apel, CC BY-SA 3.0, adapted (`data.v2.json`)
 - Brush rendering: [perfect-freehand](https://github.com/steveruizok/perfect-freehand) by Steve Ruiz, MIT
-- Voice: HTS voice "Mei", Nagoya Institute of Technology, CC BY 3.0, via Open JTalk
+- Voice: [VOICEVOX](https://voicevox.hiroshiba.jp):波音リツ. If you reuse the audio, keep this credit and follow the [voice terms](http://canon-voice.com/kiyaku.html)
 - Fonts: Klee One and BIZ UDPGothic, SIL Open Font License (`licenses/`)
