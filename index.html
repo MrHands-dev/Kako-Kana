@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kakō kana trainer</title>
+<meta name="description" content="Kakō is a free trainer for learning the Japanese kana alphabets, hiragana and katakana. Each letter is shown and spoken aloud, then written by hand on screen with stroke-by-stroke checking of shape, order and direction, plus stroke-order animations, memory hooks, spaced-repetition reviews, word practice, a speed round and a progress chart. It is black and white like ink on paper, with red teacher's marks, and has a true-black dark mode. Similar to kana learning apps and handwriting workbooks.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kakō">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+
+<style>
+/* Kakō: ink on paper. Black and white; red only for teacher's marks and mistakes. */
+@font-face{font-family:"Kako Gothic";src:url(fonts/BIZUDPGothic-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Kako Gothic";src:url(fonts/BIZUDPGothic-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Kako Hand";src:url(fonts/KleeOne-SemiBold.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --bg:#ffffff; --bg2:#f4f4f4; --ink:#111111; --ink2:#686868; --rule:#e4e4e4;
+  --guide:#d2d2d2; --ghost:#e6e6e6; --paper:#ffffff; --hint:#9a9a9a; --mark:#111111; --mark-ink:#ffffff;
+  --red:#e0383b; --red-soft:#fdeceb; --good:#111111;
+  --btn:#111111; --btn-ink:#ffffff;
+  --lv0:#ffffff; --lv1:#f1f1f1; --lv2:#d9d9d9; --lv3:#a3a3a3; --lv3-ink:#111111; --lv4:#111111; --lv4-ink:#ffffff;
+  --shadow:0 12px 40px -18px rgba(0,0,0,.35);
+  --fj:"Kako Hand","Hiragino Sans","Yu Gothic",sans-serif;
+  --fu:"Kako Gothic","Hiragino Sans","Helvetica Neue",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --top:max(10px, env(safe-area-inset-top));
+  --bot:env(safe-area-inset-bottom);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]):not([data-mode=light]){
+    --bg:#000000; --bg2:#121212; --ink:#f3f3f3; --ink2:#9b9b9b; --rule:#242424;
+    --guide:#383838; --ghost:#262626; --paper:#060606; --hint:#7d7d7d; --mark:#f3f3f3; --mark-ink:#000000;
+    --red:#ff5b5e; --red-soft:#2a1213; --good:#f3f3f3;
+    --btn:#f3f3f3; --btn-ink:#000000;
+    --lv0:#000000; --lv1:#161616; --lv2:#2f2f2f; --lv3:#6e6e6e; --lv3-ink:#ffffff; --lv4:#f3f3f3; --lv4-ink:#000000;
+    --shadow:0 12px 40px -18px rgba(0,0,0,.9);
+    color-scheme:dark;
+  }
+}
+:root[data-theme=dark]:not([data-mode=light]),:root[data-mode=dark]{
+  --bg:#000000; --bg2:#121212; --ink:#f3f3f3; --ink2:#9b9b9b; --rule:#242424;
+  --guide:#383838; --ghost:#262626; --paper:#060606; --hint:#7d7d7d; --mark:#f3f3f3; --mark-ink:#000000;
+  --red:#ff5b5e; --red-soft:#2a1213; --good:#f3f3f3;
+  --btn:#f3f3f3; --btn-ink:#000000;
+  --lv0:#000000; --lv1:#161616; --lv2:#2f2f2f; --lv3:#6e6e6e; --lv3-ink:#ffffff; --lv4:#f3f3f3; --lv4-ink:#000000;
+  --shadow:0 12px 40px -18px rgba(0,0,0,.9);
+  color-scheme:dark;
+}
+:root[data-mode=light]{color-scheme:light}
+
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fu);overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px;border-radius:8px}
+h1,h2,h3{font-family:var(--fu);font-weight:700;line-height:1.12;margin:0;letter-spacing:-.01em}
+p{margin:0}
+[hidden]{display:none!important}
+.jp{font-family:var(--fj)}
+.muted{color:var(--ink2)}
+.fill{fill:var(--ink)}
+
+/* ---------- top bar & tabs ---------- */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--rule);padding:var(--top) 14px 10px;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:baseline;gap:8px;color:inherit;margin-right:auto;border:0;background:none;padding:4px 2px}
+.logo b{font-family:var(--fj);font-weight:600;font-size:26px;letter-spacing:.02em}
+.logo span{font-size:13px;color:var(--ink2);font-weight:700}
+.goal{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);white-space:nowrap;border:0;background:none;padding:4px;font-weight:700}
+.goal svg{width:28px;height:28px;transform:rotate(-90deg)}
+.goal circle{fill:none;stroke-width:4}
+.goal .tr{stroke:var(--rule)}
+.goal .pg{stroke:var(--ink);stroke-linecap:round;transition:stroke-dashoffset .4s}
+.goal.met .pg{stroke:var(--red)}
+.tabs{display:flex;gap:2px}
+.tabs button{border:0;background:none;padding:8px 13px;border-radius:999px;font-weight:700;font-size:15px;color:var(--ink2);display:flex;align-items:center;gap:7px;min-height:44px;position:relative}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=page]{color:var(--ink);background:var(--bg2)}
+.badge{min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
+@media (max-width:899px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--rule);padding:4px 4px calc(4px + var(--bot));justify-content:space-around}
+  .tabs button{flex-direction:column;gap:1px;font-size:11px;padding:6px 4px;min-width:58px;flex:1}
+  .tabs button[aria-current=page]{background:none}
+  .tabs .badge{position:absolute;top:1px;left:calc(50% + 5px)}
+  main{padding-bottom:calc(92px + var(--bot))!important}
+  .goal span{display:none}
+}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 56px}
+.icon-btn{width:44px;height:44px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);display:inline-grid;place-items:center;flex:none;color:var(--ink)}
+.icon-btn svg{width:21px;height:21px}
+.icon-btn.plain{border-color:transparent}
+
+/* ---------- buttons & controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;border:1.5px solid var(--btn);background:var(--btn);color:var(--btn-ink);font-weight:700;font-size:16px;white-space:nowrap;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.3;cursor:default;transform:none}
+.btn.line{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn.small{min-height:40px;padding:0 16px;font-size:15px}
+.btn svg{width:20px;height:20px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--bg2);border:1px solid var(--rule);flex-wrap:wrap}
+.seg button{border:0;background:none;min-height:38px;padding:0 15px;border-radius:999px;font-weight:700;font-size:14.5px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
+.switch{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:999px;background:var(--lv2);position:relative;flex:none;cursor:pointer;transition:background .15s;margin:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch:checked{background:var(--btn)}
+.switch:checked::after{transform:translateX(20px);background:var(--btn-ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note-banner{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--rule);border-radius:14px;margin-bottom:18px;font-size:15px}
+.note-banner p{flex:1}
+.note-banner>svg{width:24px;height:24px;flex:none}
+
+/* ---------- learn tab ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center;margin-bottom:30px}
+@media (min-width:720px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px}}
+.hero-cell{width:min(100%,420px);justify-self:center;cursor:pointer;border:0;padding:0;background:none;display:block}
+.kicker{font-size:14px;color:var(--ink2);font-weight:700}
+.hero-info h1{font-size:clamp(36px,6.4vw,54px);margin:6px 0 10px}
+.hero-info h1 .jp{font-weight:600}
+.lead{font-size:17px;color:var(--ink2);max-width:46ch}
+.preview{font-family:var(--fj);font-size:30px;letter-spacing:.16em;margin:14px 0 18px;line-height:1.25;overflow-wrap:anywhere}
+.stats{display:flex;gap:30px;flex-wrap:wrap;margin-top:24px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:13.5px;color:var(--ink2)}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 10px;padding-top:24px;border-top:1px solid var(--rule)}
+.bar2 h2{font-size:26px}
+.group-h{font-weight:700;font-size:14px;color:var(--ink2);margin:24px 0 6px}
+.lessons{display:grid;grid-template-columns:minmax(0,1fr);gap:0 30px}
+@media (min-width:820px){.lessons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 2px;border:0;border-bottom:1px solid var(--rule);text-align:left;background:none;width:100%;min-height:66px}
+.l-title{font-weight:700;font-size:16px}
+.l-kana{font-family:var(--fj);font-size:22px;letter-spacing:.08em;grid-column:1;overflow-wrap:anywhere;line-height:1.3}
+.l-side{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:120px}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--lv2);background:transparent}
+.dots i.l1{border-color:var(--ink2)}
+.dots i.l2{border-color:var(--ink);background:var(--lv2)}
+.dots i.l3,.dots i.l4{border-color:var(--ink);background:var(--ink)}
+.l-state{font-size:13px;color:var(--ink2)}
+.l-state.next{color:var(--ink);font-weight:700}
+
+/* ---------- writing cells & glyphs ---------- */
+.cell{display:block;width:100%;aspect-ratio:1;background:var(--paper);border:1.5px solid var(--ink);border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cell .guide{stroke:var(--guide);stroke-width:.45;stroke-dasharray:1.4 1.4;fill:none}
+.cell .ghost .fill{fill:var(--ghost)}
+.cell .ink{fill:var(--ink)}
+.badink{fill:var(--red);transition:opacity .8s ease-in .3s}
+.badink.fade{opacity:0}
+.mk{fill:none;stroke:#fff;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.hint .fill{fill:var(--hint)}
+.marker circle{fill:var(--mark)}
+.marker text{fill:var(--mark-ink);font:700 6px var(--fu);text-anchor:middle;dominant-baseline:central}
+.stamp{fill:none;stroke:var(--red);stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.num{fill:var(--ink2);font:700 6.2px var(--fu);text-anchor:middle;dominant-baseline:central}
+.writer{display:flex;gap:10px;justify-content:center;width:100%}
+.writer .cw{flex:0 1 auto;width:var(--cellw,min(88vw,50vh,470px));transition:opacity .2s}
+.writer.multi .cw{width:min(44vw,38vh,330px)}
+.writer .cw.idle{opacity:.35}
+.writer .cw.idle .cell,.writer .cw.fin .cell{pointer-events:none}
+.writer.seq .cw.off{display:none}
+.strip{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:4px}
+.strip span{width:46px;height:46px;border:1.5px solid var(--rule);border-radius:4px;display:grid;place-items:center;font-family:var(--fj);font-size:28px;line-height:1}
+.strip span.now{border-color:var(--ink)}
+.strip span.ok{border-color:var(--ink);background:var(--bg2)}
+svg.g{display:block;width:100%;height:auto;overflow:visible}
+.glyphrow{display:flex;gap:2px;justify-content:center}
+
+/* ---------- overlay (lessons, reviews, practice) ---------- */
+.ov{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ov-top{display:flex;align-items:center;gap:12px;padding:var(--top) 12px 8px}
+.ov-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
+@media (max-width:600px){.ov-title{display:none}}
+.prog{flex:1;height:6px;border-radius:999px;background:var(--bg2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);border-radius:999px;transition:width .3s}
+.ov-count{font-size:14px;color:var(--ink2);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.ov-body{overflow-y:auto;padding:6px 16px 16px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.ov-body>section{margin:auto;width:100%;max-width:980px}
+.ov-foot{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px 16px calc(12px + var(--bot));border-top:1px solid var(--rule);background:var(--bg)}
+.ov-foot .grow{flex:1 1 auto;max-width:380px}
+
+.meet{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:center}
+@media (min-width:760px){.meet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px}}
+.meet-art{width:min(100%,38vh,440px);justify-self:center;cursor:pointer;border:0;background:none;padding:0;display:block}
+.meet-info{display:flex;flex-direction:column;gap:14px}
+.say-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.romaji{font-weight:700;font-size:54px;line-height:1;letter-spacing:-.02em}
+.snd{width:56px;height:56px;border-radius:50%;border:0;background:var(--btn);color:var(--btn-ink);display:inline-grid;place-items:center;flex:none;position:relative}
+.snd svg{width:26px;height:26px}
+.snd.small{width:42px;height:42px;background:var(--bg2);color:var(--ink);border:1px solid var(--rule)}
+.snd.small svg{width:20px;height:20px}
+.snd.playing::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--ink);animation:ring .7s ease-out forwards}
+@keyframes ring{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.25)}}
+.mic{display:inline-flex;align-items:center;gap:8px}
+.mic.rec{border-color:var(--red)!important;color:var(--red)!important}
+.mn{font-size:18px;line-height:1.5;max-width:42ch}
+.mn b{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.linkish{border:0;background:none;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:14px;min-height:32px;text-align:left}
+textarea.note{width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--rule);background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical}
+.ex{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--rule)}
+.ex .w{font-family:var(--fj);font-size:26px;font-weight:600;line-height:1.15}
+.ex .r{font-size:15px;color:var(--ink2)}
+.ex div{flex:1}
+.fact{font-size:15px;color:var(--ink2)}
+.fact strong{color:var(--ink)}
+
+.write{display:flex;flex-direction:column;align-items:center;gap:12px}
+.prompt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;text-align:center}
+.prompt .pl{font-size:16px;color:var(--ink2)}
+.prompt .pr{font-weight:700;font-size:38px;line-height:1}
+.prompt .pm{font-size:18px;font-weight:700}
+.say{min-height:26px;font-size:16px;text-align:center;color:var(--ink2);max-width:42ch}
+.say.bad{color:var(--red)}
+.say.good{color:var(--ink);font-weight:700}
+
+.choice{display:flex;flex-direction:column;align-items:center;gap:18px}
+.q-art{width:min(62vw,34vh,290px);border:0;background:none;padding:0;cursor:pointer}
+.q-word{font-family:var(--fj);font-size:clamp(44px,13vw,76px);font-weight:600;line-height:1.1;text-align:center;border:0;background:none;color:inherit;cursor:pointer}
+.big-snd{width:116px;height:116px;border-radius:50%;border:0;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;position:relative}
+.big-snd svg{width:50px;height:50px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,520px)}
+.opt{min-height:76px;border-radius:16px;border:1.5px solid var(--rule);background:var(--bg);font-size:24px;font-weight:700;display:grid;place-items:center;padding:8px 10px;position:relative;line-height:1.2}
+.opt.txt{font-size:17px}
+.opt.jpw{font-family:var(--fj);font-size:26px}
+.opt .k{font-size:11.5px;position:absolute;top:6px;left:10px;color:var(--ink2);font-weight:400}
+.opt svg.g{width:62px;height:62px}
+.opt.right{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);background:var(--bg2)}
+.opt.wrong{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red);color:var(--red)}
+.opt.wrong .fill{fill:var(--red)}
+.opt:disabled{cursor:default}
+.timer{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.summary{display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center}
+.summary h2{font-size:38px}
+.sum-grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px}
+.sum-k{min-width:76px;padding:8px 6px 6px;border-radius:12px;border:1px solid var(--rule);display:flex;flex-direction:column;align-items:center;gap:2px}
+.sum-k .kk{font-family:var(--fj);font-size:28px;font-weight:600;line-height:1.15}
+.sum-k svg{width:30px;height:30px}
+.sum-k small{font-size:12px;color:var(--ink2)}
+.big-num{font-size:72px;font-weight:700;line-height:1}
+
+/* ---------- chart ---------- */
+.chart-top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+.chart-top h1,.page-h{font-size:34px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:10px 0 6px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:14px;height:14px;border-radius:4px;border:1px solid var(--lv2)}
+.chart{display:grid;gap:6px;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));max-width:560px}
+.kc{aspect-ratio:1/1.06;border-radius:10px;border:1px solid var(--rule);background:var(--lv0);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;color:var(--ink);position:relative}
+.kc .kk{font-family:var(--fj);font-weight:600;font-size:clamp(22px,6.4vw,34px);line-height:1.15}
+.kc.two{aspect-ratio:1.6/1}
+.kc.two .kk{font-size:clamp(18px,5vw,26px)}
+.kc small{font-size:11.5px;opacity:.75}
+.kc.l1{background:var(--lv1)}.kc.l2{background:var(--lv2)}
+.kc.l3{background:var(--lv3);color:var(--lv3-ink);border-color:var(--lv3)}
+.kc.l4{background:var(--lv4);color:var(--lv4-ink);border-color:var(--lv4)}
+.kc.blank{visibility:hidden}
+.kc .due-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.chart-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:12px}
+@media (min-width:980px){.chart-sec{grid-template-columns:minmax(0,560px) minmax(0,1fr)}}
+.chart-sec h2{font-size:20px;margin:0 0 10px}
+
+/* ---------- sheets & dialogs ---------- */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:760px){.scrim{align-items:center}}
+.sheet{width:min(100%,720px);max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:56px 18px calc(18px + var(--bot));box-shadow:var(--shadow);position:relative;border:1px solid var(--rule)}
+@media (min-width:760px){.sheet{border-radius:22px;padding:56px 28px 26px}}
+.sheet .x{position:absolute;top:10px;right:10px}
+.detail{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+@media (min-width:640px){.detail{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.detail .meet-art{width:min(100%,300px)}
+.lv-pill{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;flex-wrap:wrap}
+.lv-pill i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.dlg{max-width:440px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:26px}
+
+/* ---------- settings ---------- */
+.set{max-width:760px}
+.set h2{font-size:20px;margin:30px 0 4px}
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.opt-row>div:first-child{flex:1 1 240px}
+.opt-row label,.opt-row .t{font-weight:700;display:block}
+.opt-row .d{font-size:14px;color:var(--ink2)}
+.checks{display:flex;gap:16px;flex-wrap:wrap}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:400}
+.checks input{width:20px;height:20px;accent-color:var(--ink)}
+.credits{font-size:14px;color:var(--ink2);margin-top:30px;line-height:1.6}
+.credits a{color:inherit}
+.sync{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);margin-top:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--lv2)}
+.sync.on i{background:var(--ink)}
+
+/* ---------- review / words tabs ---------- */
+.rv{max-width:820px}
+.rv h1{font-size:clamp(34px,6vw,48px);margin:8px 0 10px}
+.block{margin-top:30px}
+.block h2{font-size:20px;margin-bottom:10px}
+.ub{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;padding:5px 0;font-size:15px}
+.ub .track{height:10px;border-radius:999px;background:var(--bg2);overflow:hidden}
+.ub .track i{display:block;height:100%;background:var(--ink)}
+.ub b{text-align:right;font-variant-numeric:tabular-nums}
+.levels{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.levels div{flex:1 1 90px;padding:12px;border-radius:12px;border:1px solid var(--rule)}
+.levels b{display:block;font-size:28px;line-height:1.1}
+.levels span{font-size:13px;color:var(--ink2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:16px;border:1px solid var(--rule);background:var(--bg);text-align:left;min-height:118px}
+.tile b{font-size:17px}
+.tile span{font-size:14px;color:var(--ink2)}
+.tile .jp{font-size:24px;color:var(--ink)}
+.tile:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1.5px solid var(--rule);background:var(--bg);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--btn);background:var(--btn);color:var(--btn-ink)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;overflow-x:auto;padding-bottom:4px}
+.heat i{width:12px;height:12px;border-radius:3px;background:var(--lv1);border:1px solid var(--rule)}
+.heat i.h1{background:var(--lv2)}.heat i.h2{background:var(--lv3)}.heat i.h3{background:var(--ink);border-color:var(--ink)}
+.heat i.fut{visibility:hidden}
+.trouble{display:flex;flex-wrap:wrap;gap:8px}
+.trouble button{font-family:var(--fj);font-size:26px;width:56px;height:56px;border-radius:12px;border:1px solid var(--rule);background:var(--bg)}
+.wordlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 24px;margin-top:8px}
+.wl{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.wl div{flex:1}
+.wl .w{font-family:var(--fj);font-size:22px;font-weight:600;line-height:1.2}
+.wl .r{font-size:13.5px;color:var(--ink2)}
+.wl.locked{opacity:.38}
+
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--bot));transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:700;z-index:90;box-shadow:var(--shadow);max-width:90vw;text-align:center}
+.loading{min-height:60vh;display:grid;place-items:center;text-align:center;color:var(--ink2)}
+.loading .jp{font-size:64px;color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+}
+
+</style>
+<script>window.KAKO={"target": "web", "version": "2026.12.12-04c3fa3"};</script>
+</head>
+<body>
+<header class="top">
+  <button class="logo" data-act="tab" data-tab="learn" aria-label="Kakō, back to lessons"><b lang="ja">書こう</b><span>Kakō</span></button>
+  <button class="goal" id="goal" data-act="goal" aria-label="Today's goal"></button>
+  <nav class="tabs" aria-label="Sections">
+    <button data-act="tab" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19.5l1-4.6L15.6 4.8a2 2 0 0 1 2.9 0l.7.7a2 2 0 0 1 0 2.9L9.1 18.5z"/><path d="M13.6 6.8l3.6 3.6"/></svg><span>Learn</span></button>
+    <button data-act="tab" data-tab="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 10.5A7.7 7.7 0 0 0 6 6.3L4.5 8"/><path d="M4.5 4v4h4"/><path d="M4.5 13.5A7.7 7.7 0 0 0 18 17.7l1.5-1.7"/><path d="M19.5 20v-4h-4"/></svg><span>Review</span><span class="badge" hidden></span></button>
+    <button data-act="tab" data-tab="words"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h7a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-5a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h5z"/></svg><span>Words</span></button>
+    <button data-act="tab" data-tab="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg><span>Chart</span></button>
+    <button data-act="tab" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg><span>Settings</span></button>
+  </nav>
+  <button class="icon-btn" id="themeBtn" data-act="theme" aria-label="Switch between light and dark mode"></button>
+</header>
+<main id="main"><div class="loading"><div><p class="jp" lang="ja">書</p><p>Loading kana…</p></div></div></main>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="ov-top">
+    <button class="icon-btn plain" data-act="flow-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span class="ov-title" id="ovTitle"></span>
+    <div class="prog"><i id="ovBar"></i></div>
+    <span class="ov-count" id="ovCount"></span>
+  </div>
+  <div class="ov-body" id="ovBody"></div>
+  <div class="ov-foot" id="ovFoot"></div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+/* Kakō stroke engine: SVG path sampling, stroke matching and alignment.
+   Works in the browser (window.KanaEngine) and in Node (module.exports). */
+(function (root) {
+  'use strict';
+  const hyp = Math.hypot;
+  const dist = (a, b) => hyp(a[0] - b[0], a[1] - b[1]);
+
+  /* ---------- SVG path → dense polyline ---------- */
+  function parsePath(d) {
+    const toks = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [];
+    const out = [];
+    let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, cx2 = 0, cy2 = 0, prev = '';
+    const num = () => parseFloat(toks[i++]);
+    const cubic = (x1, y1, x2, y2, x3, y3) => {
+      const x0 = x, y0 = y;
+      const n = Math.max(6, Math.ceil(hyp(x3 - x0, y3 - y0) / 1.5));
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, u = 1 - t;
+        out.push([
+          u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+          u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3
+        ]);
+      }
+      cx2 = x2; cy2 = y2; x = x3; y = y3;
+    };
+    while (i < toks.length) {
+      if (/[a-zA-Z]/.test(toks[i])) cmd = toks[i++];
+      const rel = cmd === cmd.toLowerCase();
+      const ox = rel ? x : 0, oy = rel ? y : 0;
+      switch (cmd.toUpperCase()) {
+        case 'M': {
+          x = ox + num(); y = oy + num(); sx = x; sy = y; out.push([x, y]);
+          cmd = rel ? 'l' : 'L'; break;
+        }
+        case 'L': { x = ox + num(); y = oy + num(); out.push([x, y]); break; }
+        case 'H': { x = (rel ? x : 0) + num(); out.push([x, y]); break; }
+        case 'V': { y = (rel ? y : 0) + num(); out.push([x, y]); break; }
+        case 'C': {
+          const a = ox + num(), b = oy + num(), c = ox + num(), e = oy + num(), f = ox + num(), g = oy + num();
+          cubic(a, b, c, e, f, g); break;
+        }
+        case 'S': {
+          const r1x = /[CS]/i.test(prev) ? 2 * x - cx2 : x, r1y = /[CS]/i.test(prev) ? 2 * y - cy2 : y;
+          const c = ox + num(), e = oy + num(), f = ox + num(), g = oy + num();
+          cubic(r1x, r1y, c, e, f, g); break;
+        }
+        case 'Q': {
+          const a = ox + num(), b = oy + num(), f = ox + num(), g = oy + num();
+          cubic(x + 2 / 3 * (a - x), y + 2 / 3 * (b - y), f + 2 / 3 * (a - f), g + 2 / 3 * (b - g), f, g); break;
+        }
+        case 'Z': { x = sx; y = sy; out.push([x, y]); break; }
+        default: i++;
+      }
+      prev = cmd;
+    }
+    return out;
+  }
+
+  function pathLength(p) {
+    let s = 0;
+    for (let i = 1; i < p.length; i++) s += dist(p[i - 1], p[i]);
+    return s;
+  }
+
+  function resample(p, n) {
+    if (p.length === 0) return [];
+    const L = pathLength(p);
+    if (L < 1e-6 || p.length === 1) return Array.from({ length: n }, () => [p[0][0], p[0][1]]);
+    const step = L / (n - 1);
+    const out = [[p[0][0], p[0][1]]];
+    let acc = 0, a = p[0];
+    for (let i = 1; i < p.length && out.length < n; i++) {
+      let b = p[i], d = dist(a, b);
+      while (acc + d >= step && out.length < n) {
+        const t = (step - acc) / d;
+        const q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+        out.push(q);
+        a = q; d = dist(a, b); acc = 0;
+      }
+      acc += d; a = b;
+    }
+    while (out.length < n) out.push([p[p.length - 1][0], p[p.length - 1][1]]);
+    return out;
+  }
+
+  function makeStroke(d) {
+    const pts = parsePath(d);
+    const len = pathLength(pts);
+    const rs = resample(pts, 32);
+    const start = pts[0], end = pts[pts.length - 1];
+    return { d, pts: resample(pts, Math.max(24, Math.ceil(len))), rs, len, start, end,
+      mid: rs[16], closed: len > 6 && dist(start, end) < 0.25 * len };
+  }
+
+  /* ---------- shape helpers ---------- */
+  function normalize(p) {
+    let mx = 0, my = 0;
+    for (const q of p) { mx += q[0]; my += q[1]; }
+    mx /= p.length; my /= p.length;
+    let r = 0;
+    for (const q of p) r += (q[0] - mx) ** 2 + (q[1] - my) ** 2;
+    r = Math.sqrt(r / p.length) || 1;
+    return p.map(q => [(q[0] - mx) / r, (q[1] - my) / r]);
+  }
+  function rotate(p, th) {
+    const c = Math.cos(th), s = Math.sin(th);
+    return p.map(q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c]);
+  }
+  function frechet(P, Q) {
+    const n = P.length, m = Q.length;
+    const ca = new Float64Array(n * m);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const d = dist(P[i], Q[j]);
+      let v;
+      if (i === 0 && j === 0) v = d;
+      else if (i === 0) v = Math.max(ca[j - 1], d);
+      else if (j === 0) v = Math.max(ca[(i - 1) * m], d);
+      else v = Math.max(Math.min(ca[(i - 1) * m + j], ca[(i - 1) * m + j - 1], ca[i * m + j - 1]), d);
+      ca[i * m + j] = v;
+    }
+    return ca[n * m - 1];
+  }
+  const ROTS = [-0.24, -0.12, 0, 0.12, 0.24];
+  function shapeDist(U, R) {
+    const a = normalize(U), b = normalize(R);
+    let best = Infinity;
+    for (const th of ROTS) best = Math.min(best, frechet(a, rotate(b, th)));
+    return best;
+  }
+  function dirSim(U, R) {
+    let s = 0, n = 0;
+    for (let i = 1; i < U.length; i++) {
+      const ux = U[i][0] - U[i - 1][0], uy = U[i][1] - U[i - 1][1];
+      const rx = R[i][0] - R[i - 1][0], ry = R[i][1] - R[i - 1][1];
+      const lu = hyp(ux, uy), lr = hyp(rx, ry);
+      if (lu < 1e-6 || lr < 1e-6) continue;
+      s += (ux * rx + uy * ry) / (lu * lr); n++;
+    }
+    return n ? s / n : 1;
+  }
+  function avgClosest(A, B) {
+    let s = 0;
+    for (const a of A) {
+      let m = Infinity;
+      for (const b of B) { const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2; if (d < m) m = d; }
+      s += Math.sqrt(m);
+    }
+    return s / A.length;
+  }
+
+  let MAXDEV = 11;
+  function centroid(p) { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; }
+  function closest(p, C) { let m = Infinity; for (const c of C) { const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2; if (d < m) m = d; } return Math.sqrt(m); }
+  function maxDev(Ur, U, R) {
+    const cu = centroid(Ur), cr = centroid(R.rs), dx = cr[0] - cu[0], dy = cr[1] - cu[1];
+    const Ud = resample(U, Math.max(32, Math.ceil(pathLength(U)))).map(q => [q[0] + dx, q[1] + dy]);
+    let m = 0;
+    for (let i = 4; i <= 27; i++) {
+      m = Math.max(m, closest(R.rs[i], Ud), closest([Ur[i][0] + dx, Ur[i][1] + dy], R.pts));
+    }
+    return m;
+  }
+
+  /* ---------- alignment (memory mode) ---------- */
+  const IDENT = { s: 1, tx: 0, ty: 0 };
+  function fitTransform(pairs, nStrokes, refLen) {
+    // least squares u ≈ s·r + t over corresponding points
+    if (!pairs.length) return IDENT;
+    let mrx = 0, mry = 0, mux = 0, muy = 0;
+    for (const [r, u] of pairs) { mrx += r[0]; mry += r[1]; mux += u[0]; muy += u[1]; }
+    const n = pairs.length;
+    mrx /= n; mry /= n; mux /= n; muy /= n;
+    let num = 0, den = 0;
+    for (const [r, u] of pairs) {
+      const dx = r[0] - mrx, dy = r[1] - mry;
+      num += dx * (u[0] - mux) + dy * (u[1] - muy);
+      den += dx * dx + dy * dy;
+    }
+    let s = den > 1e-6 ? num / den : 1;
+    const lo = nStrokes > 1 ? 0.6 : 0.8, hi = nStrokes > 1 ? 1.5 : 1.25;
+    if (nStrokes === 1) s = refLen < 25 ? 1 : Math.min(1.2, Math.max(0.85, 1 + 0.5 * (s - 1)));  // one stroke says little about size
+    s = Math.min(hi, Math.max(lo, s));
+    const clamp = v => Math.max(-32, Math.min(32, v));
+    return { s, tx: clamp(mux - s * mrx), ty: clamp(muy - s * mry) };
+  }
+  const inv = (p, T) => p.map(q => [(q[0] - T.tx) / T.s, (q[1] - T.ty) / T.s]);
+
+  /* ---------- matching ---------- */
+  // Returns metrics + verdict for user points U (already in reference space) vs stroke R.
+  function compare(U, R, o) {
+    const L = o.leniency || 1;
+    const uLen = pathLength(U);
+    const Ur = resample(U, 32);
+    const res = { ok: false, tap: false, score: Infinity };
+    if (uLen < 2.2) {
+      // a tap: only counts for tiny strokes (dakuten ticks, dots)
+      res.tap = true;
+      if (R.len < 16) {
+        const d = dist(U[0], R.mid);
+        res.score = d; res.ok = d <= 9 * L * (o.loose ? 1.6 : 1);
+      }
+      return res;
+    }
+    const looseK = o.loose ? 1.65 : o.weak ? 1.2 : 1;
+    const ad = avgClosest(Ur, R.pts);
+    res.ad = ad;
+    const sd = dist(Ur[0], R.start), ed = dist(Ur[31], R.end);
+    res.sd = sd; res.ed = ed;
+    const ratio = (uLen + 5) / (R.len + 5);
+    res.ratio = ratio;
+    res.score = ad + 0.35 * (sd + ed);
+    if (ad > 13.5 * L * looseK) { res.why = 'far'; return res; }
+    if (ratio < 0.45 / L || ratio > 2.1 * L) { res.why = ratio < 1 ? 'short' : 'long'; return res; }
+    if (R.closed) {
+      const back = avgClosest(R.rs, Ur);
+      res.ok = back <= 12 * L * looseK;
+      if (!res.ok) res.why = 'shape';
+      return res;
+    }
+    const seLim = (14 + 0.07 * R.len) * L * looseK;
+    if (sd > seLim || ed > seLim) { res.why = 'ends'; }
+    const ds = R.len >= 10 ? dirSim(Ur, R.rs) : 1;
+    res.ds = ds;
+    const dsMin = R.len < 16 ? -0.1 : 0.35;
+    if (ds < dsMin) res.why = res.why || 'dir';
+    if (R.len >= 16 && !res.why) {
+      const sh = shapeDist(Ur, R.rs);
+      res.sh = sh;
+      if (sh > 0.62 * L) res.why = 'shape';
+    }
+    if (R.len >= 30 && !res.why) {
+      // Largest local deviation (ends excluded), with both strokes centred: catches a missing
+      // or extra loop or hook, e.g. ね written as れ, or ぬ written as め.
+      const mv = maxDev(Ur, U, R);
+      res.mv = mv;
+      if (mv > MAXDEV * L * (o.loose ? 1.15 : 1)) res.why = 'shape';
+    }
+    res.ok = !res.why;
+    return res;
+  }
+
+  /* opts: {leniency, outline:boolean, T:{s,tx,ty}, aligned:boolean}
+     Returns {ok, backwards, other (index of a later stroke it matches), why, metrics} */
+  function matchStroke(userPts, strokes, idx, opts) {
+    const o = Object.assign({ leniency: 1, outline: false, T: IDENT, aligned: false }, opts || {});
+    const U = inv(userPts, o.T);
+    // First stroke written from memory has no reference frame yet: be looser on position.
+    const loose = !o.outline && !o.aligned;
+    const base = { leniency: o.leniency, loose, weak: !o.outline && o.aligned === 1 };
+    const R = strokes[idx];
+    const m = compare(U, R, base);
+    const out = { ok: m.ok, backwards: false, other: -1, why: m.why || '', m };
+    if (m.tap && !m.ok) { out.ignore = true; return out; }  // stray tap: no penalty
+    // Tiny neighbouring strokes (the two dakuten ticks) may be written in either order.
+    const twin = j => R.len < 16 && strokes[j].len < 16 && dist(R.mid, strokes[j].mid) < 12;
+    if (m.ok) {
+      // Is a later stroke a clearly better fit? Then this was probably the wrong stroke.
+      const k = loose ? 0.35 : 0.62;
+      for (let j = idx + 1; j < strokes.length; j++) {
+        if (twin(j)) continue;
+        const mj = compare(U, strokes[j], base);
+        if (mj.ok && mj.score < k * m.score) {
+          out.ok = false; out.other = j; out.why = 'order'; return out;
+        }
+      }
+      return out;
+    }
+    for (let j = idx + 1; j < strokes.length; j++) {
+      if (twin(j) && compare(U, strokes[j], base).ok) { out.ok = true; out.why = ''; return out; }
+    }
+    if (!m.tap && R.len >= 12 && !R.closed) {
+      const mb = compare(U.slice().reverse(), R, base);
+      if (mb.ok) { out.backwards = true; out.why = 'backwards'; return out; }
+    }
+    for (let j = idx + 1; j < strokes.length; j++) {
+      const mj = compare(U, strokes[j], base);
+      if (mj.ok) { out.other = j; out.why = 'order'; return out; }
+    }
+    return out;
+  }
+
+  /* Keeps the per-character alignment state while a character is being written. */
+  function Aligner(strokes) {
+    const pairs = [];
+    let n = 0, T = IDENT;
+    return {
+      get T() { return T; },
+      get aligned() { return n; },  // strokes aligned so far (0 = none yet)
+      add(idx, userPts) {
+        const R = strokes[idx];
+        const u = resample(userPts, 16), r = resample(R.pts, 16);
+        for (let i = 0; i < 16; i++) pairs.push([r[i], u[i]]);
+        n++;
+        T = fitTransform(pairs, n, R.len);
+        return T;
+      },
+      reset() { pairs.length = 0; n = 0; T = IDENT; }
+    };
+  }
+
+  const api = { setMaxDev: v => { MAXDEV = v; }, parsePath, pathLength, resample, makeStroke, matchStroke, compare, fitTransform, Aligner, IDENT, dist };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.KanaEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* perfect-freehand 1.2.3 | MIT License | Copyright (c) 2021 Stephen Ruiz Ltd | https://github.com/steveruizok/perfect-freehand */
+(function(){var exports={};
+Object.defineProperties(exports,{__esModule:{value:!0},[Symbol.toStringTag]:{value:`Module`}});const{PI:e}=Math,t=e+1e-4,n=.5,r=[1,1];function i(e,t,n,r=e=>e){return e*r(.5-t*(.5-n))}const{min:a}=Math;function o(e,t,n){let r=a(1,t/n);return a(1,e+(a(1,1-r)-e)*(r*.275))}function s(e){return[-e[0],-e[1]]}function c(e,t){return[e[0]+t[0],e[1]+t[1]]}function l(e,t,n){return e[0]=t[0]+n[0],e[1]=t[1]+n[1],e}function u(e,t){return[e[0]-t[0],e[1]-t[1]]}function d(e,t,n){return e[0]=t[0]-n[0],e[1]=t[1]-n[1],e}function f(e,t){return[e[0]*t,e[1]*t]}function p(e,t,n){return e[0]=t[0]*n,e[1]=t[1]*n,e}function m(e,t){return[e[0]/t,e[1]/t]}function h(e){return[e[1],-e[0]]}function g(e,t){let n=t[0];return e[0]=t[1],e[1]=-n,e}function ee(e,t){return e[0]*t[0]+e[1]*t[1]}function _(e,t){return e[0]===t[0]&&e[1]===t[1]}function v(e){return Math.hypot(e[0],e[1])}function y(e,t){let n=e[0]-t[0],r=e[1]-t[1];return n*n+r*r}function b(e){return m(e,v(e))}function x(e,t){return Math.hypot(e[1]-t[1],e[0]-t[0])}function S(e,t,n){let r=Math.sin(n),i=Math.cos(n),a=e[0]-t[0],o=e[1]-t[1],s=a*i-o*r,c=a*r+o*i;return[s+t[0],c+t[1]]}function C(e,t,n,r){let i=Math.sin(r),a=Math.cos(r),o=t[0]-n[0],s=t[1]-n[1],c=o*a-s*i,l=o*i+s*a;return e[0]=c+n[0],e[1]=l+n[1],e}function w(e,t,n){return c(e,f(u(t,e),n))}function te(e,t,n,r){let i=n[0]-t[0],a=n[1]-t[1];return e[0]=t[0]+i*r,e[1]=t[1]+a*r,e}function T(e,t,n){return c(e,f(t,n))}const E=[0,0],D=[0,0],O=[0,0];function k(e,n){let r=T(e,b(h(u(e,c(e,[1,1])))),-n),i=[],a=1/13;for(let n=a;n<=1;n+=a)i.push(S(r,e,t*2*n));return i}function A(e,n,r){let i=[],a=1/r;for(let r=a;r<=1;r+=a)i.push(S(n,e,t*r));return i}function j(e,t,n){let r=u(t,n),i=f(r,.5),a=f(r,.51);return[u(e,i),u(e,a),c(e,a),c(e,i)]}function M(e,n,r,i){let a=[],o=T(e,n,r),s=1/i;for(let n=s;n<1;n+=s)a.push(S(o,e,t*3*n));return a}function ne(e,t,n){return[c(e,f(t,n)),c(e,f(t,n*.99)),u(e,f(t,n*.99)),u(e,f(t,n))]}function N(e,t,n){return e===!1||e===void 0?0:e===!0?Math.max(t,n):e}function re(e,t,n){return e.slice(0,10).reduce((e,r)=>{let i=r.pressure;return t&&(i=o(e,r.distance,n)),(e+i)/2},e[0].pressure)}function P(e,n={}){let{size:r=16,smoothing:a=.5,thinning:f=.5,simulatePressure:m=!0,easing:_=e=>e,start:v={},end:b={},last:x=!1}=n,{cap:S=!0,easing:w=e=>e*(2-e)}=v,{cap:T=!0,easing:P=e=>--e*e*e+1}=b;if(e.length===0||r<=0)return[];let F=e[e.length-1].runningLength,I=N(v.taper,r,F),L=N(b.taper,r,F),R=(r*a)**2,z=[],B=[],V=re(e,m,r),H=i(r,f,e[e.length-1].pressure,_),U,W=e[0].vector,G=e[0].point,K=G,q=G,J=K,Y=!1;for(let n=0;n<e.length;n++){let{pressure:a}=e[n],{point:s,vector:h,distance:v,runningLength:b}=e[n],x=n===e.length-1;if(!x&&F-b<3)continue;f?(m&&(a=o(V,v,r)),H=i(r,f,a,_)):H=r/2,U===void 0&&(U=H);let S=b<I?w(b/I):1,T=F-b<L?P((F-b)/L):1;H=Math.max(.01,H*Math.min(S,T));let k=(x?e[n]:e[n+1]).vector,A=x?1:ee(h,k),j=ee(h,W)<0&&!Y,M=A!==null&&A<0;if(j||M){g(E,W),p(E,E,H);for(let e=0;e<=1;e+=.07692307692307693)d(D,s,E),C(D,D,s,t*e),q=[D[0],D[1]],z.push(q),l(O,s,E),C(O,O,s,t*-e),J=[O[0],O[1]],B.push(J);G=q,K=J,M&&(Y=!0);continue}if(Y=!1,x){g(E,h),p(E,E,H),z.push(u(s,E)),B.push(c(s,E));continue}te(E,k,h,A),g(E,E),p(E,E,H),d(D,s,E),q=[D[0],D[1]],(n<=1||y(G,q)>R)&&(z.push(q),G=q),l(O,s,E),J=[O[0],O[1]],(n<=1||y(K,J)>R)&&(B.push(J),K=J),V=a,W=h}let X=[e[0].point[0],e[0].point[1]],Z=e.length>1?[e[e.length-1].point[0],e[e.length-1].point[1]]:c(e[0].point,[1,1]),Q=[],$=[];if(e.length===1){if(!(I||L)||x)return k(X,U||H)}else{I||L&&e.length===1||(S?Q.push(...A(X,B[0],13)):Q.push(...j(X,z[0],B[0])));let t=h(s(e[e.length-1].vector));L||I&&e.length===1?$.push(Z):T?$.push(...M(Z,t,H,29)):$.push(...ne(Z,t,H))}return z.concat($,B.reverse(),Q)}const F=[0,0];function I(e){return e!=null&&e>=0}function L(e,t={}){let{streamline:i=.5,size:a=16,last:o=!1}=t;if(e.length===0)return[];let s=.15+(1-i)*.85,l=Array.isArray(e[0])?e:e.map(({x:e,y:t,pressure:r=n})=>[e,t,r]);if(l.length===2){let e=l[1];l=l.slice(0,-1);for(let t=1;t<5;t++)l.push(w(l[0],e,t/4))}l.length===1&&(l=[...l,[...c(l[0],r),...l[0].slice(2)]]);let u=[{point:[l[0][0],l[0][1]],pressure:I(l[0][2])?l[0][2]:.25,vector:[...r],distance:0,runningLength:0}],f=!1,p=0,m=u[0],h=l.length-1;for(let e=1;e<l.length;e++){let t=o&&e===h?[l[e][0],l[e][1]]:w(m.point,l[e],s);if(_(m.point,t))continue;let r=x(t,m.point);if(p+=r,e<h&&!f){if(p<a)continue;f=!0}d(F,m.point,t),m={point:t,pressure:I(l[e][2])?l[e][2]:n,vector:b(F),distance:r,runningLength:p},u.push(m)}return u[0].vector=u[1]?.vector||[0,0],u}function R(e,t={}){return P(L(e,t),t)}var z=R;exports.default=z,exports.getStroke=R,exports.getStrokeOutlinePoints=P,exports.getStrokePoints=L;
+
+;(typeof window!=="undefined"?window:globalThis).PF=exports;})();
+
+</script>
+<script>
+{
+'use strict';
+const CFG = window.KAKO || { target: 'artifact', version: 'dev' };
+const WEB = CFG.target === 'web';
+const E = window.KanaEngine, PF = window.PF;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const MIN = 60e3, H = 60 * MIN, D = 24 * H;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const clone = o => JSON.parse(JSON.stringify(o));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pad = n => String(n).padStart(2, '0');
+const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toKata = s => Array.from(s).map(c => { const n = c.charCodeAt(0); return n >= 0x3041 && n <= 0x3096 ? String.fromCharCode(n + 0x60) : c; }).join('');
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const svgNS = 'http://www.w3.org/2000/svg';
+const node = (tag, attrs) => { const el = document.createElementNS(svgNS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); return el; };
+const div = (cls, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (html) d.innerHTML = html; return d; };
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const macSafari = !iOS && /Macintosh/.test(navigator.userAgent) && /Version\/[\d.]+ Safari\//.test(navigator.userAgent);
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+/* ---------------- icons ---------------- */
+const ICONS = {
+  speaker: '<path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z"/><path d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M19.1 6.2a8.3 8.3 0 0 1 0 11.6"/>',
+  replay: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.6h4.6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  hint: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+  erase: '<path d="M8.5 20h11"/><path d="M5.2 15.3l8.6-8.6a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12.4 18H8z"/>',
+  moon: '<path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  share: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+};
+const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* Teacher's red marks: はなまる for perfect, a circle for good, a triangle for keep practising */
+const STAMPS = (() => {
+  const f = v => v.toFixed(1);
+  let d = '';
+  const cx = 54.5, cy = 56, R = 46;
+  for (let i = 0; i <= 70; i++) { const t = i / 70, a = -Math.PI / 2 + t * 4.4 * Math.PI, r = R * (0.06 + 0.5 * t); d += (i ? 'L' : 'M') + f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)); }
+  const a0 = -Math.PI / 2 + 4.4 * Math.PI;
+  for (let i = 0; i <= 180; i++) { const t = i / 180, a = a0 + t * 2.06 * Math.PI, r = R * (0.8 + 0.2 * Math.abs(Math.sin(t * 9.27 * Math.PI))); d += 'L' + f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)); }
+  let ring = '';
+  for (let i = 0; i <= 200; i++) { const t = i / 200, a = -2.2 + t * 2.04 * Math.PI, r = 48 * (0.87 + 0.13 * Math.abs(Math.sin(t * 9.18 * Math.PI))); ring += (i ? 'L' : 'M') + f(54.5 + r * Math.cos(a)) + ' ' + f(55 + r * Math.sin(a)); }
+  let m = '';
+  for (let i = 0; i <= 64; i++) { const t = i / 64, a = -1.9 + t * 2.12 * Math.PI, r = 40 * (1 + 0.035 * Math.sin(3 * a + 1)); m += (i ? 'L' : 'M') + f(54.5 + r * Math.cos(a)) + ' ' + f(56 + r * Math.sin(a) * 0.96); }
+  return { perfect: d, ring, good: m, weak: 'M54.5 16L94 88H15L54.5 16z' };
+})();
+const STAMP_LEN = {};
+function dash(path, len, dur, done) {
+  path.style.strokeDasharray = `${len} ${len}`;
+  path.style.strokeDashoffset = String(len);
+  path.style.visibility = 'visible';
+  if (!path.animate || reduced()) { path.style.strokeDashoffset = '0'; if (done) done(); return; }
+  const a = path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: dur, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
+  a.onfinish = () => { path.style.strokeDashoffset = '0'; if (done) done(); };
+}
+function stampEl(kind, w) {
+  const d = STAMPS[kind];
+  const len = STAMP_LEN[kind] || (STAMP_LEN[kind] = E.pathLength(E.parsePath(d)) + 2);
+  const p = node('path', { class: 'stamp', d, style: `stroke-width:${w};visibility:hidden` });
+  requestAnimationFrame(() => dash(p, len, 760));
+  return p;
+}
+const miniStamp = kind => `<svg viewBox="0 0 109 109" aria-hidden="true"><path d="${STAMPS[kind]}" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ---------------- progress store (this device, plus your Claude account inside Claude) ---------------- */
+const DEFAULTS = { theme: 'auto', voice: 'builtin', autoplay: true, strict: 'normal', snap: true, nums: true, reps: 2, romaji: true, autonext: true, session: 20, goal: 20, cards: { write: true, read: true, listen: true }, t: 0 };
+const fresh = () => ({ v: 2, srs: {}, done: {}, notes: {}, days: {}, best: {}, settings: clone(DEFAULTS), updated: 0 });
+const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v);
+function migrateRec(r) {
+  if (!r || typeof r !== 'object' || r.e !== undefined) return r;
+  const b = r.b || 0, IV = [0, 0, 1, 3, 7, 14, 30, 90, 180];
+  return { st: b <= 1 ? 'L' : 'R', sp: b === 1 ? 1 : 0, iv: IV[b] || 0, e: 2.5, d: r.d || Date.now(), n: r.n || 0, l: 0, c: r.c || 0, w: r.w || 0, t: r.t || 0 };
+}
+const Store = (() => {
+  const KEY = 'kako.v1';
+  const norm = o => {
+    const f = fresh();
+    if (!o || typeof o !== 'object') return f;
+    const s = Object.assign({}, f.settings, o.settings || {});
+    s.cards = Object.assign({}, f.settings.cards, (o.settings || {}).cards || {});
+    const srs = {};
+    for (const [k, r] of Object.entries(o.srs || {})) srs[k] = migrateRec(r);
+    return { v: 2, srs, done: Object.assign({}, o.done), notes: Object.assign({}, o.notes), days: Object.assign({}, o.days), best: Object.assign({}, o.best), settings: s, updated: +o.updated || 0 };
+  };
+  let st = fresh();
+  try { const raw = localStorage.getItem(KEY); if (raw) st = norm(JSON.parse(raw)); } catch (e) { /* storage blocked */ }
+  let ref = null, ready = false, lastRemote = '', writing = false, again = false, timer = 0, sync = 'local';
+  const subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
+  const hasProgress = s => Object.keys(s.srs).length || Object.keys(s.done).length || Object.keys(s.notes).length || s.settings.t;
+  function merge(a, b) {
+    const m = norm(clone(a));
+    b = norm(b);
+    for (const [k, r] of Object.entries(b.srs)) if (!m.srs[k] || (r.t || 0) > (m.srs[k].t || 0)) m.srs[k] = r;
+    for (const [k, t] of Object.entries(b.done)) if (!m.done[k]) m.done[k] = t;
+    for (const [k, n] of Object.entries(b.notes)) if (!m.notes[k] || (n.t || 0) > (m.notes[k].t || 0)) m.notes[k] = n;
+    for (const [d, c] of Object.entries(b.days)) m.days[d] = Math.max(m.days[d] || 0, c);
+    for (const [k, v] of Object.entries(b.best)) m.best[k] = Math.max(m.best[k] || 0, v);
+    if ((b.settings.t || 0) > (m.settings.t || 0)) m.settings = b.settings;
+    m.updated = Math.max(a.updated || 0, b.updated || 0);
+    return m;
+  }
+  const setSync = s => { sync = s; const el = $('#syncState'); if (el) renderSync(el); };
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(flush, ms == null ? 1500 : ms); }
+  async function flush() {
+    if (!ref || !ready) return;
+    if (writing) { again = true; return; }
+    const json = stable(st);
+    if (json === lastRemote) return;
+    writing = true;
+    try { await ref.set(clone(st)); lastRemote = json; setSync('synced'); }
+    catch (e) { if (e && e.code === 'invalid_argument') { ref = null; setSync('local'); } else setSync('offline'); }
+    finally { writing = false; if (again) { again = false; schedule(600); } }
+  }
+  async function connect() {
+    const C = window.claude;
+    if (WEB || !C || typeof C.use !== 'function') return;
+    try {
+      const [db, user] = await Promise.all([C.use('db'), C.use('user')]);
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      ref = db.doc('data/users/' + id + '/state');
+      setSync('connecting');
+      const to = setTimeout(() => { if (!ready) setSync('offline'); }, 10000);
+      ref.onSnapshot(snap => {
+        if (snap.metadata.hasPendingWrites) return;
+        if (snap.exists) { const merged = merge(st, snap.data()); if (stable(merged) !== stable(st)) { st = merged; saveLocal(); emit(); } }
+        if (!snap.metadata.fromCache) {
+          clearTimeout(to); ready = true;
+          lastRemote = snap.exists ? stable(snap.data()) : '';
+          setSync('synced');
+          if (stable(st) !== lastRemote && hasProgress(st)) schedule(0);
+        }
+      }, () => { clearTimeout(to); ref = null; setSync('local'); });
+    } catch (e) { setSync('local'); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  return {
+    get: () => st,
+    get sync() { return sync; },
+    update(fn, quiet) { fn(st); st.updated = Date.now(); saveLocal(); schedule(); if (!quiet) emit(); },
+    replace(o) { st = norm(o); st.updated = Date.now(); saveLocal(); schedule(0); emit(); },
+    merge(o) { st = merge(st, o); st.updated = Date.now(); saveLocal(); schedule(0); emit(); },
+    on: f => subs.add(f),
+    connect,
+  };
+})();
+function renderSync(el) {
+  const s = Store.sync;
+  const t = WEB ? 'Saved on this device. Use Copy backup now and then to keep a spare.'
+    : { synced: 'Saved to your Claude account and this device', connecting: 'Connecting to your Claude account…', offline: 'Saved on this device; your account copy will catch up when it can be reached', local: 'Saved on this device' }[s];
+  el.className = 'sync' + (s === 'synced' ? ' on' : '');
+  el.innerHTML = `<i></i><span>${esc(t)}</span>`;
+}
+
+/* ---------------- kana data ---------------- */
+let DATA = null, WORDS = [];
+const SET_OF = {}, ORDER = [];
+const SILENT = new Set(['っ', 'ッ', 'ー']);
+const scriptOf = k => /[゠-ヿ]/.test(k) ? 'k' : 'h';
+const setKana = set => Array.isArray(set.k) ? set.k : Array.from(set.k);
+const info = k => DATA.kana[k] || { r: '?' };
+const writable = k => Array.from(k).every(c => DATA.strokes[c]);
+const hasSound = k => !!DATA.audio.kana[k];
+const label = k => k === 'ー' ? 'long bar' : SILENT.has(k) ? 'small tsu' : info(k).r;
+const SCRIPT = { h: 'Hiragana', k: 'Katakana' };
+const GROUP = { basic: 'The basics', dakuten: 'Voiced sounds and small tsu', combo: 'Combinations', ext: 'Extra katakana for loanwords' };
+const strokeCache = {};
+const strokesOf = c => strokeCache[c] || (strokeCache[c] = DATA.strokes[c].s.map(E.makeStroke));
+const CONFUSE = {};
+const LOOKALIKES = ['ぬめ', 'ねれわ', 'はほ', 'さちき', 'るろ', 'うら', 'いり', 'まも', 'あお', 'そて', 'しつ', 'なた', 'ゆや', 'こに', 'シツ', 'ソン', 'ノソ', 'クケタ', 'ウワフ', 'チテ', 'ヌス', 'コユロ', 'エユ', 'ナメ', 'ハル', 'モキ', 'セヤ', 'カヤ', 'ミシ'];
+['ぬめ', 'ねれわ', 'はほけ', 'さちき', 'るろ', 'うらつ', 'いりこ', 'まもよ', 'あおめ', 'そて', 'くへ', 'しつ', 'なた', 'ゆや', 'にこた', 'ふさ', 'シツンソ', 'クケタワ', 'ウワフラ', 'チテナ', 'ヌスマメ', 'コユロヨ', 'ノソメ', 'エユニ', 'ハルヘ', 'オホキ', 'モキチ', 'セヤム', 'カヤ', 'ミシ']
+  .forEach(g => { for (const a of g) CONFUSE[a] = (CONFUSE[a] || '') + g.replace(a, ''); });
+function units(w) {  // a word as learnable items: きょう → きょ + う
+  const out = [], a = Array.from(w);
+  for (let i = 0; i < a.length; i++) {
+    const two = a[i] + (a[i + 1] || '');
+    if (a[i + 1] && DATA.kana[two]) { out.push(two); i++; } else out.push(a[i]);
+  }
+  return out;
+}
+const unlocked = w => { const s = Store.get().srs; return units(w).every(u => s[u]); };
+
+function notesFor(k) {
+  const out = [], inf = info(k), set = SET_OF[k];
+  if (inf.note) out.push(inf.note);
+  if (set && set.g === 'dakuten' && !SILENT.has(k)) {
+    const nfd = k.normalize('NFD');
+    if (nfd.includes('゚')) out.push(DATA.notes.handakuten); else if (nfd.includes('゙')) out.push(DATA.notes.dakuten);
+  }
+  if (set && set.g === 'combo') out.push(scriptOf(k) === 'k' ? DATA.notes.comboK : DATA.notes.combo);
+  if (set && set.g === 'ext') out.push(DATA.notes.ext);
+  return out;
+}
+function mnemonic(k) {
+  const n = Store.get().notes[k];
+  if (n && n.text) return { text: n.text, own: true };
+  const inf = info(k);
+  if (inf.mn) return { text: inf.mn, own: false };
+  const base = k.normalize('NFD')[0];
+  if (k.length === 1 && base !== k && DATA.kana[base]) return { text: `${base} (${info(base).r}) with ${k.normalize('NFD').includes('゚') ? 'a little circle' : 'two ticks'}: **${inf.r}**.`, own: false };
+  if (k.length === 2) return { text: `${k[0]} (${info(k[0]).r}) plus a small ${k[1]}: **${inf.r}**, said as one beat.`, own: false };
+  return { text: '', own: false };
+}
+
+/* ---------------- sound ---------------- */
+const SILENT_MP3 = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAAGQAACuoAGhoaIyMjIy0tLS02NjY2QEBAQEpKSkpTU1NTXV1dXWZmZmZwcHBweXl5eYODg4ONjY2NlpaWlqCgoKCpqamps7Ozs729vb3GxsbG0NDQ0NnZ2dnj4+Pj7Ozs7Pb29vb/////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCUgAAAAAAAArqJwTg6QAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+const Sound = (() => {
+  let ctx = null, out = null, cur = null, primed = false, keep = null, nudged = false, speechPrimed = false;
+  const bufs = {}, loading = {};
+  const session = t => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) { /* not supported */ } };
+  function ensure() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination);
+    return ctx;
+  }
+  // Runs on every tap or key press: wakes audio up and keeps it audible with the iPhone's silent switch on.
+  function unlock() {
+    session('playback');
+    const c = ensure();
+    if (c) {
+      if (c.state !== 'running') c.resume().catch(() => {});
+      if (!primed) { primed = true; try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) { /* ignore */ } }
+    }
+    if (iOS && !navigator.audioSession) {
+      if (!keep) { keep = new Audio(SILENT_MP3); keep.loop = true; keep.setAttribute('x-webkit-airplay', 'deny'); keep.preload = 'auto'; }
+      if (keep.paused) keep.play().catch(() => {});
+    }
+    if (Store.get().settings.voice === 'device' && !speechPrimed) { speechPrimed = true; try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) { /* none */ } }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && keep) keep.pause(); });
+  function load(name) {
+    if (bufs[name]) return Promise.resolve(bufs[name]);
+    if (!loading[name]) {
+      loading[name] = (async () => {
+        const c = ensure();
+        if (!c) throw new Error('no web audio');
+        const res = await fetch(name + '.mp3');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const ab = await res.arrayBuffer();
+        const buf = await new Promise((ok, bad) => { const p = c.decodeAudioData(ab, ok, bad); if (p && p.then) p.then(ok, bad); });
+        bufs[name] = buf;
+        return buf;
+      })();
+      loading[name].catch(() => { loading[name] = null; });
+    }
+    return loading[name];
+  }
+  const jaVoice = () => { try { return speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)); } catch (e) { return null; } };
+  function device(text) {
+    const v = jaVoice();
+    if (!v) return false;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.voice = v; u.rate = 0.8; speechSynthesis.speak(u); return true; } catch (e) { return false; }
+  }
+  function stop() { try { if (cur) cur.stop(); } catch (e) { /* already stopped */ } cur = null; try { speechSynthesis.cancel(); } catch (e) { /* none */ } }
+  function nudge() { if (!nudged) { nudged = true; toast('Tap anywhere to turn the sound on'); } }
+  async function running(c) {
+    if (c.state === 'running') return true;
+    try { await Promise.race([c.resume(), wait(500)]); } catch (e) { /* needs a tap */ }
+    return c.state === 'running';
+  }
+  async function playBuffer(buf, at, dur, gain) {
+    const c = ensure();
+    if (!c || !(await running(c))) { nudge(); return false; }
+    stop();
+    const s = c.createBufferSource();
+    s.buffer = buf;
+    if (gain && gain !== 1) { const g = c.createGain(); g.gain.value = gain; s.connect(g); g.connect(out); } else s.connect(out);
+    if (at == null) s.start(0); else s.start(0, Math.max(0, at), dur);
+    cur = s;
+    return new Promise(r => { s.onended = () => r(true); });
+  }
+  async function clip(kind, key, text) {
+    if (Store.get().settings.voice === 'device' && device(text)) return true;
+    const off = DATA.audio[kind] && DATA.audio[kind][key];
+    if (!off) return device(text);
+    try { const buf = await load(kind); return await playBuffer(buf, off[0] - 0.03, off[1] + 0.1); }
+    catch (e) { if (device(text)) return true; toast('Sound could not load. Check your connection.'); return false; }
+  }
+  try { speechSynthesis.onvoiceschanged = () => { const el = $('#voiceNote'); if (el) el.textContent = voiceNote(); }; } catch (e) { /* no speech */ }
+  return { unlock, load, stop, ensure, playBuffer, hasDevice: () => !!jaVoice(), kana: k => clip('kana', k, toKata(k)), word: w => clip('words', w, w), session };
+})();
+function voiceNote() { return Sound.hasDevice() ? 'Built-in works offline. Your device also has a Japanese voice you can switch to.' : 'Built-in recordings work offline. No Japanese device voice was found.'; }
+const flash = btn => { if (btn) { btn.classList.remove('playing'); void btn.offsetWidth; btn.classList.add('playing'); } };
+function say(k, btn) {
+  flash(btn);
+  if (SILENT.has(k)) { const ex = info(k).ex; return ex ? Sound.word(ex[0]) : null; }
+  return Sound.kana(k);
+}
+function sayWord(w, btn) { flash(btn); return Sound.word(w); }
+
+/* "Say it": record yourself, then hear the model and your attempt back to back (web app only) */
+const Mic = (() => {
+  const ok = () => WEB && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  const last = {};
+  async function record(ms) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    Sound.session('play-and-record');
+    try {
+      const mr = new MediaRecorder(stream);
+      const chunks = [];
+      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise(r => { mr.onstop = r; });
+      mr.start();
+      await wait(ms);
+      mr.stop();
+      await stopped;
+      return new Blob(chunks, { type: mr.mimeType || 'audio/mp4' });
+    } finally {
+      stream.getTracks().forEach(t => t.stop());
+      Sound.session('playback');
+    }
+  }
+  async function compare(k) {
+    const blob = last[k];
+    if (!blob) return;
+    await say(k);
+    await wait(250);
+    const c = Sound.ensure();
+    const ab = await blob.arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    await Sound.playBuffer(buf, null, null, 1.6);
+  }
+  async function sayIt(k, btn) {
+    if (btn.classList.contains('rec')) return;
+    Sound.unlock();
+    const lbl = btn.querySelector('span');
+    btn.classList.add('rec'); lbl.textContent = 'Listening…';
+    try {
+      last[k] = await record(1700);
+      btn.classList.remove('rec'); lbl.textContent = 'Playing back';
+      await compare(k);
+      lbl.textContent = 'Say it again';
+      const again = btn.parentElement.querySelector('[data-act=compare]');
+      if (again) again.hidden = false;
+    } catch (e) {
+      btn.classList.remove('rec'); lbl.textContent = 'Say it';
+      toast(e && e.name === 'NotAllowedError' ? 'Allow the microphone to record yourself.' : 'Recording is not available here.');
+    }
+  }
+  return { ok, sayIt, compare };
+})();
+
+/* ---------------- spaced repetition (SM-2 style, graded from your answers) ---------------- */
+const STEPS = [10 * MIN, 4 * H];
+const LEVELS = ['New', 'Learning', 'Familiar', 'Strong', 'Mastered'];
+const levelOf = r => !r ? 0 : (r.st === 'L' || r.iv < 3) ? 1 : r.iv < 10 ? 2 : r.iv < 30 ? 3 : 4;
+function bumpDay(s) { const t = today(); s.days[t] = (s.days[t] || 0) + 1; }
+// g: 0 again, 1 hard, 2 good, 3 easy
+function schedule(rec, g, now) {
+  const r = Object.assign({ st: 'L', sp: 0, iv: 0, e: 2.5, n: 0, l: 0, c: 0, w: 0 }, rec);
+  if (g === 0) r.w++; else r.c++;
+  r.n++;
+  if (r.st === 'L') {
+    if (g === 0) r.sp = 0;
+    else if (g === 2) r.sp++;
+    else if (g === 3) r.sp = STEPS.length;
+    if (r.sp >= STEPS.length) {
+      r.st = 'R';
+      r.iv = r.pv ? Math.max(1, Math.round(r.pv * 0.5)) : g === 3 ? 4 : 1;
+      r.d = now + r.iv * D;
+    } else r.d = now + STEPS[r.sp] * (g === 1 ? 1.5 : 1);
+  } else if (g === 0) {
+    r.l++; r.e = Math.max(1.3, r.e - 0.2); r.pv = r.iv; r.st = 'L'; r.sp = 0; r.iv = 0; r.d = now + STEPS[0];
+  } else {
+    const late = Math.max(0, (now - (r.d || now)) / D);
+    let iv = r.iv || 1;
+    if (g === 1) { iv = Math.max(iv + 1, iv * 1.2); r.e = Math.max(1.3, r.e - 0.15); }
+    else if (g === 2) iv = Math.max(iv + 1, (iv + late / 2) * r.e);
+    else { iv = Math.max(iv + 1, (iv + late) * r.e * 1.3); r.e += 0.15; }
+    iv = Math.min(365, iv);
+    if (iv > 2) iv *= 0.95 + Math.random() * 0.1;
+    r.iv = Math.round(iv * 10) / 10;
+    r.d = now + r.iv * D;
+  }
+  r.t = now;
+  return r;
+}
+function grade(k, g, type) {
+  Store.update(s => {
+    const r = schedule(s.srs[k], g, Date.now());
+    if (type) { r.k = Object.assign({}, r.k); const t = (r.k[type] || [0, 0]).slice(); t[g ? 0 : 1]++; r.k[type] = t; }
+    s.srs[k] = r;
+    bumpDay(s);
+  }, true);
+}
+const dueKeys = () => { const now = Date.now(); return Object.entries(Store.get().srs).filter(([k, r]) => r.d <= now && DATA.kana[k]).sort((a, b) => a[1].d - b[1].d).map(e => e[0]); };
+const troubleKeys = () => Object.entries(Store.get().srs).filter(([k, r]) => DATA.kana[k] && (r.l >= 2 || (r.n >= 4 && r.c / Math.max(1, r.c + r.w) < 0.7))).sort((a, b) => b[1].w - a[1].w).map(e => e[0]);
+const nextSet = () => ORDER.find(s => !Store.get().done[s.id]) || null;
+function streak() {
+  const days = Store.get().days;
+  let n = 0;
+  const d = new Date();
+  if (!days[today(d)]) d.setDate(d.getDate() - 1);
+  while (days[today(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function when(ms) {
+  const d = ms - Date.now();
+  if (d <= 0) return 'now';
+  if (d < H) return `in ${Math.max(1, Math.round(d / MIN))} min`;
+  if (d < D) return `in ${Math.round(d / H)} h`;
+  const days = Math.round(d / D);
+  return `in ${days} day${days === 1 ? '' : 's'}`;
+}
+
+/* ---------------- ink: brush-like strokes ---------------- */
+function pfPath(o) {
+  const n = o.length;
+  if (n < 4) return '';
+  const f = v => v.toFixed(2), avg = (a, b) => (a + b) / 2;
+  let a = o[0], b = o[1];
+  const c = o[2];
+  let d = `M${f(a[0])},${f(a[1])} Q${f(b[0])},${f(b[1])} ${f(avg(b[0], c[0]))},${f(avg(b[1], c[1]))} T`;
+  for (let i = 2; i < n - 1; i++) { a = o[i]; b = o[i + 1]; d += `${f(avg(a[0], b[0]))},${f(avg(a[1], b[1]))} `; }
+  return d + 'Z';
+}
+const MODEL = { size: 3.5, thinning: 0.6, smoothing: 0.55, streamline: 0.12, simulatePressure: false, last: true, start: { cap: true, taper: 0 }, end: { cap: true, taper: 0 } };
+const INK = { size: 3.7, thinning: 0.55, smoothing: 0.6, streamline: 0.38, simulatePressure: true, start: { cap: true, taper: 0 }, end: { cap: true, taper: 0 } };
+function taperEnd(st) {
+  const p = st.pts, L = st.len;
+  if (L < 14) return false;
+  let acc = 0, j = p.length - 1;
+  while (j > 0 && acc < L * 0.12) { acc += Math.hypot(p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1]); j--; }
+  const dx = p[p.length - 1][0] - p[j][0], dy = p[p.length - 1][1] - p[j][1], d = Math.hypot(dx, dy) || 1;
+  return dy / d < -0.35 || (dx / d < -0.3 && dy / d > 0.2);
+}
+function pressure(t, taper) {
+  const s = t < 0.1 ? 0.6 + 0.4 * Math.sin((t / 0.1) * Math.PI / 2) : 1;
+  const e = taper ? (t > 0.68 ? Math.max(0.1, 1 - Math.pow((t - 0.68) / 0.32, 1.25) * 0.9) : 1) : (t > 0.92 ? 1 - 0.12 * (t - 0.92) / 0.08 : 1);
+  return Math.max(0.08, Math.min(1, (0.9 + 0.07 * Math.sin(t * Math.PI)) * s * e));
+}
+function profileOf(st, n) { const tp = taperEnd(st); return Array.from({ length: n }, (_, i) => pressure(i / (n - 1), tp)); }
+function outlineOf(st) {
+  if (st.outline) return st.outline;
+  const n = Math.max(10, Math.round(st.len / 1.1));
+  const pts = E.resample(st.pts, n), prof = profileOf(st, n);
+  st.outline = pfPath(PF.getStroke(pts.map((p, i) => [p[0], p[1], prof[i]]), MODEL));
+  return st.outline;
+}
+const inkPath = (pts, pen, last) => pfPath(PF.getStroke(pts, Object.assign({}, INK, { simulatePressure: !pen, last })));
+
+let UID = 0;
+const GUIDE = '<path class="guide" d="M54.5 3V106M3 54.5H106"/>';
+function strokeMarkup(c, anim, nums) {
+  let defs = '', body = '';
+  strokesOf(c).forEach(st => {
+    if (anim) {
+      const id = 'm' + (++UID), L = (st.len + 6).toFixed(1);
+      defs += `<mask id="${id}" maskUnits="userSpaceOnUse" x="-12" y="-12" width="133" height="133"><path class="mk" d="${st.d}" data-l="${L}" style="stroke-dasharray:${L} ${L};stroke-dashoffset:${L};visibility:hidden"/></mask>`;
+      body += `<path class="fill" d="${outlineOf(st)}" mask="url(#${id})"/>`;
+    } else body += `<path class="fill" d="${outlineOf(st)}"/>`;
+  });
+  const ns = nums ? DATA.strokes[c].n.map((p, i) => `<text class="num an" x="${(p[0] + 2.4).toFixed(1)}" y="${(p[1] - 2.6).toFixed(1)}" style="opacity:0">${i + 1}</text>`).join('') : '';
+  return (defs ? `<defs>${defs}</defs>` : '') + body + ns;
+}
+function glyph(k) {
+  const one = c => DATA.strokes[c] ? `<svg class="g" viewBox="0 0 109 109" aria-hidden="true">${strokeMarkup(c, false, false)}</svg>` : `<span class="jp">${esc(c)}</span>`;
+  const p = Array.from(k);
+  return p.length === 1 ? one(p[0]) : `<span class="glyphrow">${p.map(one).join('')}</span>`;
+}
+function animCells(k, nums) {
+  return `<div class="writer${k.length > 1 ? ' multi' : ''}">` + Array.from(k).map(c =>
+    `<div class="cw"><svg class="cell" viewBox="0 0 109 109" aria-hidden="true">${GUIDE}${strokeMarkup(c, true, nums)}</svg></div>`).join('') + '</div>';
+}
+function animate(root, speed) {
+  speed = speed || 1;
+  const mks = $$('.mk', root), nums = $$('.an', root);
+  let stop = false, raf = 0, tm = 0, i = 0;
+  mks.forEach(m => { m.style.visibility = 'hidden'; m.style.strokeDashoffset = m.dataset.l; });
+  nums.forEach(n => { n.style.opacity = '0'; });
+  const step = () => {
+    if (stop || i >= mks.length) return;
+    const m = mks[i], n = nums[i], L = +m.dataset.l;
+    const dur = reduced() ? 1 : (230 + L * 5) / speed;
+    m.style.visibility = 'visible';
+    if (n) n.style.opacity = '1';
+    const t0 = performance.now();
+    const fr = t => {
+      if (stop) return;
+      const x = Math.min(1, (t - t0) / dur), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      m.style.strokeDashoffset = String(L * (1 - e));
+      if (x < 1) raf = requestAnimationFrame(fr); else { i++; tm = setTimeout(step, 140 / speed); }
+    };
+    raf = requestAnimationFrame(fr);
+  };
+  tm = setTimeout(step, 200);
+  return {
+    cancel() { stop = true; cancelAnimationFrame(raf); clearTimeout(tm); },
+    finish() { this.cancel(); mks.forEach(m => { m.style.visibility = 'visible'; m.style.strokeDashoffset = '0'; }); nums.forEach(n => { n.style.opacity = '1'; }); },
+  };
+}
+
+/* ---------------- the writing box ---------------- */
+const LENIENCY = { relaxed: 1.3, normal: 1, strict: 0.85 };
+const WHY = {
+  far: 'That stroke is in the wrong place. Start at the dot.',
+  ends: 'Check where this stroke starts and ends.',
+  short: 'That stroke is too short.',
+  long: 'That stroke is too long.',
+  dir: 'Wrong direction. Start at the dot.',
+  shape: 'Close, but the shape is off.',
+};
+function Writer(host, o) {
+  const S = Store.get().settings;
+  const L = LENIENCY[S.strict] || 1;
+  const trace = o.mode === 'trace';
+  const chars = Array.from(o.text);
+  const seq = !!o.seq && chars.length > 1;
+  let strip = null;
+  if (seq) { strip = div('strip'); host.appendChild(strip); }
+  const wrap = div('writer' + (seq ? ' seq' : chars.length > 1 ? ' multi' : ''));
+  host.appendChild(wrap);
+  const tot = { mistakes: 0, hints: 0, keep: 0 };
+  let active = 0, finished = false;
+  const msg = (t, k) => o.onMsg && o.onMsg(t, k);
+  const t0 = performance.now();
+
+  const cells = chars.map((c, ci) => {
+    const strokes = strokesOf(c);
+    const cw = div('cw' + (ci ? (seq ? ' off' : ' idle') : ''));
+    const ghost = trace ? strokes.map(s => `<path class="fill" d="${outlineOf(s)}"/>`).join('') : '';
+    cw.innerHTML = `<svg class="cell" viewBox="0 0 109 109" role="img" aria-label="Writing box for ${esc(c)}">${GUIDE}<g class="ghost">${ghost}</g><g class="mine"></g><g class="done"></g><g class="hint"></g><path class="ink"/><g class="fx"></g></svg>`;
+    wrap.appendChild(cw);
+    const svg = cw.firstChild;
+    const g = n => svg.querySelector('.' + n);
+    const cell = { c, strokes, cw, svg, idx: 0, misses: 0, hinted: -1, kept: -1, al: E.Aligner(strokes), ink: g('ink'), done: g('done'), hint: g('hint'), mine: g('mine'), fx: g('fx') };
+    let pts = null, pid = null, raf = 0, pen = false;
+    const toPt = e => {
+      const r = svg.getBoundingClientRect();
+      const pr = pen && e.pressure > 0 ? e.pressure : 0.5;
+      return [(e.clientX - r.left) / r.width * 109, (e.clientY - r.top) / r.height * 109, pr];
+    };
+    const paint = () => { raf = 0; if (pts) cell.ink.setAttribute('d', inkPath(pts, pen, false)); };
+    svg.addEventListener('pointerdown', e => {
+      if (finished || ci !== active || pid !== null) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      Sound.unlock();
+      pid = e.pointerId; pen = e.pointerType === 'pen';
+      try { svg.setPointerCapture(pid); } catch (err) { /* older browsers */ }
+      pts = [toPt(e)];
+      paint();
+    });
+    svg.addEventListener('pointermove', e => {
+      if (e.pointerId !== pid || !pts) return;
+      e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) {
+        const p = toPt(ev), l = pts[pts.length - 1];
+        if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.25) pts.push(p);
+      }
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
+    const end = (e, cancel) => {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      const p = pts; pts = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (cancel || !p) { cell.ink.setAttribute('d', ''); return; }
+      cell.ink.setAttribute('d', inkPath(p, pen, true));
+      finish(cell, p);
+    };
+    svg.addEventListener('pointerup', e => end(e, false));
+    svg.addEventListener('pointercancel', e => end(e, true));
+    svg.addEventListener('contextmenu', e => e.preventDefault());
+    return cell;
+  });
+
+  const tf = cell => {
+    if (trace) return;
+    const T = cell.al.T, v = `translate(${T.tx.toFixed(2)} ${T.ty.toFixed(2)}) scale(${T.s.toFixed(3)})`;
+    cell.done.setAttribute('transform', v);
+    cell.hint.setAttribute('transform', v);
+  };
+  const marker = (st, i) => `<g class="marker"><circle cx="${st.start[0].toFixed(1)}" cy="${st.start[1].toFixed(1)}" r="3.7"/><text x="${st.start[0].toFixed(1)}" y="${st.start[1].toFixed(1)}">${i + 1}</text></g>`;
+  // level 1: the start dot; 2: the stroke drawn once; 3: the stroke stays until you get it
+  function showHint(cell, level, free) {
+    const i = cell.idx, st = cell.strokes[i];
+    if (!st) return;
+    if (!free && level >= 2 && cell.hinted !== i) { tot.hints++; cell.hinted = i; }
+    if (!free && level >= 3 && cell.kept !== i) { tot.keep++; cell.kept = i; }
+    let h = '';
+    if (level >= 2) {
+      const id = 'h' + (++UID);
+      h += `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-12" y="-12" width="133" height="133"><path class="mk" d="${st.d}" style="visibility:hidden"/></mask></defs><path class="fill" d="${outlineOf(st)}" mask="url(#${id})"/>`;
+    }
+    cell.hint.innerHTML = h + marker(st, i);
+    tf(cell);
+    const mk = cell.hint.querySelector('.mk');
+    if (mk) dash(mk, st.len + 6, 650, () => {
+      if (level !== 2) return;
+      const f = cell.hint.querySelector('.fill');
+      if (f && f.animate) f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, delay: 900, fill: 'forwards' });
+    });
+  }
+  function morph(cell, userPts, st, T, done) {
+    const N = 40;
+    const U = E.resample(userPts.map(p => [p[0], p[1]]), N);
+    const M = E.resample(st.pts, N).map(p => [p[0] * T.s + T.tx, p[1] * T.s + T.ty]);
+    const prof = profileOf(st, N);
+    const path = node('path', { class: 'ink' });
+    cell.fx.appendChild(path);
+    const s0 = INK.size, s1 = MODEL.size * T.s, tStart = performance.now(), dur = reduced() ? 1 : 200;
+    const fr = now => {
+      const k = Math.min(1, (now - tStart) / dur), e = 1 - Math.pow(1 - k, 3);
+      const P = U.map((u, i) => [u[0] + (M[i][0] - u[0]) * e, u[1] + (M[i][1] - u[1]) * e, 0.55 + (prof[i] - 0.55) * e]);
+      path.setAttribute('d', pfPath(PF.getStroke(P, Object.assign({}, MODEL, { size: s0 + (s1 - s0) * e }))));
+      if (k < 1) requestAnimationFrame(fr); else { done(); requestAnimationFrame(() => path.remove()); }
+    };
+    requestAnimationFrame(fr);
+  }
+  const progress = () => {
+    const c = cells[active];
+    if (strip) strip.innerHTML = chars.map((ch, i) => `<span class="${i < active || finished ? 'ok' : i === active ? 'now' : ''}">${i < active || finished ? esc(ch) : ''}</span>`).join('');
+    if (o.onProgress) o.onProgress(c ? Math.min(c.idx + 1, c.strokes.length) : 0, c ? c.strokes.length : 0, active, cells.length);
+  };
+
+  function finish(cell, p) {
+    const xy = p.map(q => [q[0], q[1]]);
+    const res = E.matchStroke(xy, cell.strokes, cell.idx, { leniency: L, outline: trace, T: trace ? E.IDENT : cell.al.T, aligned: trace ? 0 : cell.al.aligned });
+    if (res.ignore) { cell.ink.setAttribute('d', ''); return; }
+    if (res.ok) {
+      const i = cell.idx, st = cell.strokes[i];
+      if (!trace) cell.al.add(i, xy);
+      const T = trace ? E.IDENT : cell.al.T;
+      const inkD = cell.ink.getAttribute('d');
+      cell.ink.setAttribute('d', '');
+      if (S.snap) morph(cell, p, st, T, () => { cell.done.appendChild(node('path', { class: 'fill', d: outlineOf(st) })); tf(cell); });
+      else cell.mine.appendChild(node('path', { class: 'fill', d: inkD }));
+      cell.idx++; cell.misses = 0;
+      cell.hint.innerHTML = '';
+      tf(cell);
+      msg('', '');
+      if (cell.idx >= cell.strokes.length) return cellDone(cell);
+      if (trace) showHint(cell, 1, true);
+      progress();
+      return;
+    }
+    tot.mistakes++; cell.misses++;
+    const bad = node('path', { class: 'badink', d: cell.ink.getAttribute('d') });
+    cell.fx.appendChild(bad);
+    cell.ink.setAttribute('d', '');
+    requestAnimationFrame(() => requestAnimationFrame(() => bad.classList.add('fade')));
+    setTimeout(() => bad.remove(), 1400);
+    let m;
+    if (res.why === 'backwards') m = 'Right shape, wrong direction. Start at the dot.';
+    else if (res.why === 'order') m = `That's stroke ${res.other + 1}. Stroke ${cell.idx + 1} comes first.`;
+    else if (cell.misses >= 3) m = 'Follow the grey stroke.';
+    else m = WHY[res.why] || 'Not quite. Try that stroke again.';
+    msg(m, 'bad');
+    const lvl = cell.misses >= 3 ? 3 : (cell.misses >= 2 || res.why === 'backwards' || res.why === 'order') ? 2 : 1;
+    showHint(cell, lvl);
+  }
+  function cellDone(cell) {
+    cell.cw.classList.remove('idle');
+    cell.cw.classList.add('fin');
+    if (active < cells.length - 1) {
+      active++;
+      const nx = cells[active];
+      if (seq) setTimeout(() => { cell.cw.classList.add('off'); nx.cw.classList.remove('off'); }, 380);
+      else nx.cw.classList.remove('idle');
+      if (trace) showHint(nx, 1, true);
+      progress();
+      return;
+    }
+    finished = true;
+    progress();
+    const g = (tot.keep > 0 || tot.mistakes >= 4) ? 0 : (tot.mistakes >= 2 || tot.hints > 0) ? 1 : 2;
+    const kind = !tot.mistakes && !tot.hints ? 'perfect' : g ? 'good' : 'weak';
+    const secs = (performance.now() - t0) / 1000;
+    setTimeout(() => (seq ? [cell] : cells).forEach(c => c.fx.appendChild(stampEl(kind === 'perfect' ? 'ring' : kind, 2.8))), 230);
+    msg(kind === 'perfect' ? 'Perfect!' : kind === 'good' ? 'Good.' : 'Done. This one comes back soon.', kind === 'weak' ? '' : 'good');
+    if (o.onDone) o.onDone({ g, kind, mistakes: tot.mistakes, hints: tot.hints, secs });
+  }
+  if (trace) showHint(cells[0], 1, true);
+  progress();
+  return {
+    hint() { if (!finished) { showHint(cells[active], 2); msg('Watch the grey stroke.', ''); } },
+    reveal() { if (!finished) showHint(cells[active], 3); },
+    restart() {
+      if (finished) return;
+      cells.forEach((c, i) => {
+        c.idx = 0; c.misses = 0; c.hinted = -1; c.kept = -1; c.al.reset();
+        c.done.innerHTML = ''; c.mine.innerHTML = ''; c.hint.innerHTML = ''; c.fx.innerHTML = ''; c.ink.setAttribute('d', '');
+        c.cw.classList.remove('fin');
+        if (seq) c.cw.classList.toggle('off', i > 0); else c.cw.classList.toggle('idle', i > 0);
+      });
+      active = 0;
+      if (trace) showHint(cells[0], 1, true);
+      msg('', ''); progress();
+    },
+    get finished() { return finished; },
+  };
+}
+
+/* ---------------- overlay flows: lessons, reviews, practice ---------------- */
+const Flow = (() => {
+  let F = null;
+  const ov = () => $('#ov');
+  function open(cfg) {
+    F = Object.assign({ i: 0, results: [], graded: {}, cleanup: null }, cfg);
+    Sound.unlock();
+    ov().hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#ovTitle').textContent = cfg.title;
+    render();
+  }
+  function render() {
+    if (F.cleanup) { try { F.cleanup(); } catch (e) { console.error(e); } }
+    F.cleanup = null;
+    clearTimeout(F.auto);
+    Sound.stop();
+    const st = F.steps[F.i];
+    const n = F.steps.filter(s => s.t !== 'summary').length;
+    $('#ovBar').style.width = `${Math.min(100, 100 * F.i / Math.max(1, n))}%`;
+    $('#ovCount').textContent = st.t === 'summary' || st.t === 'speed' ? '' : `${F.i + 1}/${n}`;
+    const body = $('#ovBody');
+    body.scrollTop = 0;
+    const fn = st.t === 'card' ? (st.card === 'write' ? STEP.write : STEP.choice) : STEP[st.t];
+    F.cleanup = fn(st, body, $('#ovFoot')) || null;
+  }
+  function next() { if (!F) return; F.i++; if (F.i >= F.steps.length) return close(true); render(); }
+  async function close(force) {
+    if (!F) return;
+    const st = F.steps[F.i];
+    if (!force && F.confirmClose && st && st.t !== 'summary' && F.i > 0) {
+      const ok = await dialog({ title: 'Leave this lesson?', text: 'Kana from an unfinished lesson are not added to your reviews.', ok: 'Leave', cancel: 'Keep going' });
+      if (!ok) return;
+    }
+    if (F.cleanup) { try { F.cleanup(); } catch (e) { /* ignore */ } }
+    clearTimeout(F.auto);
+    Sound.stop();
+    const cb = F.onEnd;
+    F = null;
+    ov().hidden = true;
+    document.body.style.overflow = '';
+    if (cb) cb();
+    renderTab();
+  }
+  return { open, next, close, get cur() { return F; } };
+})();
+function autoNext(ms) {
+  const F = Flow.cur;
+  if (!F || !Store.get().settings.autonext) return;
+  clearTimeout(F.auto);
+  F.auto = setTimeout(() => { if (Flow.cur === F) Flow.next(); }, ms);
+}
+function record(st, g, kind, type) {
+  const F = Flow.cur;
+  if (!F) return;
+  if (st.t === 'word') { F.results.push({ k: st.w, g, kind }); Store.update(s => bumpDay(s), true); return; }
+  if (!(st.quiz || st.t === 'card')) return;
+  if (!st.retry) F.results.push({ k: st.k, g, kind });
+  if (st.graded && !st.retry && !(st.k in F.graded)) { F.graded[st.k] = g; grade(st.k, g, type); }
+  else if (!st.graded && !st.quiz) Store.update(s => bumpDay(s), true);
+  if (g === 0 && st.t === 'card' && !st.retry) {
+    const si = F.steps.findIndex(s => s.t === 'summary');
+    F.steps.splice(si < 0 ? F.steps.length : si, 0, Object.assign({}, st, { retry: true, card: writable(st.k) ? 'write' : st.card }));
+  }
+}
+function exBlock(ex) {
+  return ex ? `<div class="ex"><div><span class="w" lang="ja">${esc(ex[0])}</span><br><span class="r">${esc(ex[1])}: ${esc(ex[2])}</span></div><button class="snd small" data-act="word" data-w="${esc(ex[0])}" aria-label="Play the example word">${ic('speaker')}</button></div>` : '';
+}
+function micBlock(k) {
+  return Mic.ok() && hasSound(k) ? `<div class="row"><button class="btn line small mic" data-act="sayit" data-k="${esc(k)}">${ic('mic')}<span>Say it</span></button><button class="linkish" data-act="compare" data-k="${esc(k)}" hidden>Hear both again</button></div>` : '';
+}
+function mnBlock(k, mn) {
+  return `${mn.text ? `<p class="mn">${fmt(mn.text)}</p>` : ''}<button class="linkish" data-act="note" data-k="${esc(k)}">${mn.own ? 'Edit your memory hook' : mn.text ? 'Write your own memory hook' : 'Add a memory hook'}</button>`;
+}
+
+const STEP = {};
+STEP.meet = (st, body, foot) => {
+  const k = st.k, inf = info(k), S = Store.get().settings;
+  const notes = notesFor(k);
+  const nStrokes = Array.from(k).reduce((a, c) => a + (DATA.strokes[c] ? DATA.strokes[c].s.length : 0), 0);
+  body.innerHTML = `<section class="meet">
+    <button class="meet-art" data-act="tapletter" data-k="${esc(k)}" aria-label="Hear ${esc(k)} and watch its strokes">${animCells(k, S.nums)}</button>
+    <div class="meet-info">
+      <p class="kicker">New ${SCRIPT[scriptOf(k)].toLowerCase()}${k.length > 1 ? ' combination' : ''}. Tap the letter to hear it again.</p>
+      <div class="say-row"><span class="romaji">${esc(label(k))}</span><button class="snd" data-act="say" data-k="${esc(k)}" aria-label="Play the sound">${ic('speaker')}</button></div>
+      ${micBlock(k)}
+      <div class="mn-wrap">${mnBlock(k, mnemonic(k))}</div>
+      ${exBlock(inf.ex)}
+      ${notes.map(n => `<p class="fact">${fmt(n)}</p>`).join('')}
+      <p class="fact"><strong>${nStrokes} stroke${nStrokes === 1 ? '' : 's'}.</strong> Watch the order, then write it yourself.</p>
+    </div></section>`;
+  const nextStep = Flow.cur.steps[Flow.cur.i + 1];
+  const nextLabel = nextStep && nextStep.t === 'write' ? (nextStep.mode === 'trace' ? 'Trace it' : 'Write it') : 'Next';
+  foot.innerHTML = `<button class="btn line" data-act="replay">${ic('replay')}Strokes</button><button class="btn grow" data-act="next" data-primary>${nextLabel}</button>`;
+  const art = $('.meet-art', body);
+  let anim = animate(art);
+  const replay = () => { anim.cancel(); anim = animate(art); };
+  foot.querySelector('[data-act=replay]').onclick = replay;
+  art.addEventListener('click', replay);
+  if (S.autoplay) setTimeout(() => say(k), 180);
+  return () => anim.cancel();
+};
+
+STEP.write = (st, body, foot) => {
+  const k = st.k, S = Store.get().settings, trace = st.mode === 'trace';
+  const quizLike = st.quiz || st.t === 'card';
+  let head;
+  if (trace) head = `<span class="pl">Trace</span><span class="pr">${esc(label(k))}</span>`;
+  else if (!quizLike) head = `<span class="pl">From memory${st.reps > 1 ? ` (${st.rep} of ${st.reps})` : ''}</span><span class="pr">${esc(label(k))}</span>`;
+  else head = S.romaji || !hasSound(k) ? `<span class="pl">Write</span><span class="pr">${esc(label(k))}</span>` : '<span class="pl">Write what you hear</span>';
+  body.innerHTML = `<section class="write" data-k="${esc(k)}" data-mode="${trace ? 'trace' : 'memory'}">
+    <div class="prompt">${head}<button class="snd small" data-act="say" data-k="${esc(k)}" aria-label="Play the sound">${ic('speaker')}</button>${st.retry ? '<span class="pl">(again)</span>' : ''}</div>
+    <div class="wh" style="width:100%"></div>
+    <p class="say" aria-live="polite"></p></section>`;
+  foot.innerHTML = `<button class="btn line" data-act="w-hint">${ic('hint')}Hint</button><button class="btn line" data-act="w-restart">${ic('erase')}Clear</button><button class="btn grow" data-act="next">${quizLike ? "I don't know" : 'Skip'}</button>`;
+  const sayEl = $('.say', body), nextBtn = foot.querySelector('[data-act=next]');
+  let doneRes = null;
+  const nStrokes = Array.from(k).reduce((a, c) => a + strokesOf(c).length, 0);
+  const w = Writer($('.wh', body), {
+    text: k, mode: trace ? 'trace' : 'memory',
+    onMsg: (t, kind) => { sayEl.textContent = t; sayEl.className = 'say' + (kind ? ' ' + kind : ''); },
+    onProgress: (i, n, ci, cn) => { if (!doneRes && !sayEl.classList.contains('bad') && n) sayEl.textContent = cn > 1 ? `Character ${ci + 1} of ${cn}, stroke ${i} of ${n}` : `Stroke ${i} of ${n}`; },
+    onDone: res => {
+      doneRes = res;
+      const fast = res.kind === 'perfect' && st.t === 'card' && res.secs < 2.5 + 1.2 * nStrokes;
+      record(st, fast ? 3 : res.g, res.kind, 'w');
+      nextBtn.textContent = 'Next';
+      nextBtn.setAttribute('data-primary', '');
+      foot.querySelector('[data-act=w-hint]').disabled = true;
+      foot.querySelector('[data-act=w-restart]').disabled = true;
+      setTimeout(() => say(k), 250);
+      if (res.g > 0) autoNext(1600);
+    },
+  });
+  foot.querySelector('[data-act=w-hint]').onclick = () => w.hint();
+  foot.querySelector('[data-act=w-restart]').onclick = () => w.restart();
+  nextBtn.onclick = e => {
+    e.stopPropagation();
+    if (doneRes || !quizLike) return Flow.next();
+    record(st, 0, 'weak', 'w');
+    doneRes = { g: 0 };
+    sayEl.textContent = "Here it is. It'll come back soon.";
+    sayEl.className = 'say';
+    nextBtn.textContent = 'Next';
+    nextBtn.setAttribute('data-primary', '');
+    const box = $('.wh', body);
+    box.innerHTML = animCells(k, Store.get().settings.nums);
+    animate(box);
+    say(k);
+  };
+  if (S.autoplay || quizLike) setTimeout(() => say(k), 180);
+  return null;
+};
+
+function options(k, by, pool) {
+  const sc = scriptOf(k), two = k.length > 1, r = info(k).r, clip = (DATA.audio.kana[k] || [])[0];
+  const learned = Store.get().srs;
+  const ok = x => x !== k && DATA.kana[x] && scriptOf(x) === sc && (x.length > 1) === two && !SILENT.has(x) && info(x).r !== r &&
+    (by !== 'listen' || ((DATA.audio.kana[x] || [])[0] !== clip && hasSound(x)));
+  const all = Object.keys(DATA.kana).filter(ok);
+  const pick = [];
+  const add = x => { if (pick.length < 3 && !pick.includes(x) && !pick.some(p => info(p).r === info(x).r)) pick.push(x); };
+  shuffle((pool || []).filter(ok)).forEach(add);
+  shuffle(Array.from(CONFUSE[k] || '')).filter(x => all.includes(x)).forEach(add);
+  const lp = all.filter(x => learned[x]);
+  shuffle(lp.length >= 6 ? lp : all).forEach(add);
+  return shuffle([k, ...pick]);
+}
+STEP.choice = (st, body, foot) => {
+  const k = st.k, listen = st.card === 'listen';
+  const opts = options(k, st.card, st.pool);
+  body.innerHTML = `<section class="choice" data-k="${esc(k)}">
+    ${listen ? `<button class="big-snd" data-act="say" data-k="${esc(k)}" aria-label="Play the sound again">${ic('speaker')}</button><p class="pl">Which kana did you hear?</p>`
+      : `<button class="q-art" aria-label="The kana to read">${glyph(k)}</button><p class="pl">Which sound is this?</p>`}
+    <div class="opts">${opts.map((x, i) => `<button class="opt" data-x="${esc(x)}"><span class="k">${i + 1}</span>${listen ? glyph(x) : esc(info(x).r)}</button>`).join('')}</div>
+    <p class="say" aria-live="polite"></p></section>`;
+  foot.innerHTML = `<button class="btn grow" data-act="next" data-primary disabled>Next</button>`;
+  const sayEl = $('.say', body), nb = foot.querySelector('button');
+  let answered = false;
+  const art = $('.q-art', body);
+  if (art) art.onclick = () => { if (answered) say(k); };
+  $$('.opt', body).forEach(b => b.onclick = () => {
+    if (answered) return;
+    answered = true;
+    const right = b.dataset.x === k;
+    $$('.opt', body).forEach(x => { x.disabled = true; if (x.dataset.x === k) x.classList.add('right'); });
+    if (!right) b.classList.add('wrong');
+    record(st, right ? 2 : 0, right ? 'perfect' : 'weak', listen ? 'l' : 'r');
+    const mn = mnemonic(k).text;
+    sayEl.innerHTML = right ? `Yes: <span class="jp">${esc(k)}</span> is ${esc(info(k).r)}.` : `It's <span class="jp">${esc(k)}</span>, ${esc(info(k).r)}.${mn ? ' ' + fmt(mn) : ''}`;
+    sayEl.className = 'say' + (right ? ' good' : ' bad');
+    nb.disabled = false;
+    nb.focus({ preventScroll: true });
+    say(k);
+    if (right) autoNext(1300);
+  });
+  if (listen) setTimeout(() => say(k), 180);
+  return null;
+};
+
+const wordOf = w => WORDS.find(x => x.w === w) || { w, r: '', m: '' };
+STEP.word = (st, body, foot) => {
+  const W = wordOf(st.w), S = Store.get().settings;
+  if (st.card === 'write') {
+    body.innerHTML = `<section class="write" data-k="${esc(W.w)}" data-mode="memory">
+      <div class="prompt"><span class="pl">Write</span><span class="pm">${esc(W.m)}</span>${S.romaji ? `<span class="pl">(${esc(W.r)})</span>` : ''}<button class="snd small" data-act="word" data-w="${esc(W.w)}" aria-label="Play the word">${ic('speaker')}</button></div>
+      <div class="wh" style="width:100%"></div><p class="say" aria-live="polite"></p></section>`;
+    foot.innerHTML = `<button class="btn line" data-act="w-hint">${ic('hint')}Hint</button><button class="btn line" data-act="w-restart">${ic('erase')}Clear</button><button class="btn grow" data-act="next">I don't know</button>`;
+    const sayEl = $('.say', body), nb = foot.querySelector('[data-act=next]');
+    let done = null;
+    const w = Writer($('.wh', body), {
+      text: W.w, mode: 'memory', seq: true,
+      onMsg: (t, kind) => { sayEl.textContent = t; sayEl.className = 'say' + (kind ? ' ' + kind : ''); },
+      onProgress: (i, n, ci, cn) => { if (!done && !sayEl.classList.contains('bad') && n) sayEl.textContent = `Kana ${ci + 1} of ${cn}`; },
+      onDone: res => {
+        done = res; record(st, res.g, res.kind);
+        nb.textContent = 'Next'; nb.setAttribute('data-primary', '');
+        sayEl.innerHTML = `<span class="jp" style="font-size:24px">${esc(W.w)}</span> ${esc(W.r)}: ${esc(W.m)}`;
+        setTimeout(() => sayWord(W.w), 250);
+        if (res.g > 0) autoNext(2200);
+      },
+    });
+    foot.querySelector('[data-act=w-hint]').onclick = () => w.hint();
+    foot.querySelector('[data-act=w-restart]').onclick = () => w.restart();
+    nb.onclick = e => {
+      e.stopPropagation();
+      if (done) return Flow.next();
+      done = { g: 0 }; record(st, 0, 'weak');
+      $('.wh', body).innerHTML = `<p class="q-word" lang="ja">${esc(W.w)}</p>`;
+      sayEl.textContent = `${W.r}: ${W.m}`; sayEl.className = 'say';
+      nb.textContent = 'Next'; nb.setAttribute('data-primary', '');
+      sayWord(W.w);
+    };
+    setTimeout(() => sayWord(W.w), 180);
+    return null;
+  }
+  const listen = st.card === 'listen';
+  const pool = shuffle(WORDS.filter(x => x.w !== W.w && x.m !== W.m && scriptOf(x.w) === scriptOf(W.w)));
+  const opts = shuffle([W, ...pool.slice(0, 3)]);
+  body.innerHTML = `<section class="choice" data-k="${esc(W.w)}">
+    ${listen ? `<button class="big-snd" data-act="word" data-w="${esc(W.w)}" aria-label="Play the word again">${ic('speaker')}</button><p class="pl">Which word did you hear?</p>`
+      : `<button class="q-word" lang="ja">${esc(W.w)}</button><p class="pl">What does it mean?</p>`}
+    <div class="opts">${opts.map((x, i) => `<button class="opt ${listen ? 'jpw' : 'txt'}" data-x="${esc(x.w)}"><span class="k">${i + 1}</span>${esc(listen ? x.w : x.m)}</button>`).join('')}</div>
+    <p class="say" aria-live="polite"></p></section>`;
+  foot.innerHTML = `<button class="btn grow" data-act="next" data-primary disabled>Next</button>`;
+  const sayEl = $('.say', body), nb = foot.querySelector('button');
+  let answered = false;
+  const qw = $('.q-word', body);
+  if (qw) qw.onclick = () => { if (answered) sayWord(W.w); };
+  $$('.opt', body).forEach(b => b.onclick = () => {
+    if (answered) return;
+    answered = true;
+    const right = b.dataset.x === W.w;
+    $$('.opt', body).forEach(x => { x.disabled = true; if (x.dataset.x === W.w) x.classList.add('right'); });
+    if (!right) b.classList.add('wrong');
+    record(st, right ? 2 : 0, right ? 'perfect' : 'weak');
+    sayEl.innerHTML = `<span class="jp">${esc(W.w)}</span> ${esc(W.r)}: ${esc(W.m)}`;
+    sayEl.className = 'say' + (right ? ' good' : ' bad');
+    nb.disabled = false;
+    sayWord(W.w);
+    if (right) autoNext(1600);
+  });
+  if (listen) setTimeout(() => sayWord(W.w), 180);
+  return null;
+};
+
+STEP.speed = (st, body, foot) => {
+  const sc = st.script, learned = Object.keys(Store.get().srs).filter(k => scriptOf(k) === sc && k.length === 1 && !SILENT.has(k) && DATA.kana[k]);
+  const pool = learned.length >= 6 ? learned : Object.keys(DATA.kana).filter(k => scriptOf(k) === sc && SET_OF[k] && SET_OF[k].g === 'basic' && !SILENT.has(k));
+  const LEN = 60;
+  let score = 0, miss = 0, left = LEN, k = null, timer = 0, over = false, lock = false;
+  body.innerHTML = `<section class="choice"><p class="timer"><span id="spT">${LEN}</span> s left, <span id="spS">0</span> right</p><div class="q-art" id="spQ"></div><div class="opts" id="spO"></div><p class="say" id="spSay"></p></section>`;
+  foot.innerHTML = `<button class="btn grow" data-act="flow-close">Stop</button>`;
+  const q = $('#spQ', body), oEl = $('#spO', body), sayEl = $('#spSay', body);
+  const nextQ = () => {
+    let n;
+    do { n = pool[Math.floor(Math.random() * pool.length)]; } while (n === k && pool.length > 1);
+    k = n; lock = false;
+    q.innerHTML = glyph(k);
+    oEl.innerHTML = options(k, 'read').map((x, i) => `<button class="opt" data-x="${esc(x)}"><span class="k">${i + 1}</span>${esc(info(x).r)}</button>`).join('');
+    $$('.opt', oEl).forEach(b => b.onclick = () => {
+      if (lock || over) return;
+      lock = true;
+      if (b.dataset.x === k) { score++; b.classList.add('right'); $('#spS', body).textContent = score; setTimeout(nextQ, 160); }
+      else {
+        miss++; b.classList.add('wrong');
+        const r = $$('.opt', oEl).find(x => x.dataset.x === k); if (r) r.classList.add('right');
+        sayEl.innerHTML = `<span class="jp">${esc(k)}</span> is ${esc(info(k).r)}`; say(k);
+        setTimeout(() => { sayEl.textContent = ''; nextQ(); }, 900);
+      }
+    });
+  };
+  const end = () => {
+    over = true; clearInterval(timer);
+    const key = 'speed-' + sc, best = Store.get().best[key] || 0, isBest = score > best;
+    Store.update(s => { if (score > (s.best[key] || 0)) s.best[key] = score; bumpDay(s); }, true);
+    body.innerHTML = `<section class="summary"><svg viewBox="0 0 109 109" width="110" height="110" aria-hidden="true"></svg><p class="big-num">${score}</p><h2>${isBest ? 'New best!' : 'Time’s up'}</h2><p class="muted">${score} right and ${miss} missed in ${LEN} seconds. Your best is ${Math.max(best, score)}.</p></section>`;
+    body.querySelector('svg').appendChild(stampEl(isBest ? 'perfect' : 'good', 3));
+    foot.innerHTML = `<button class="btn line" data-act="flow-close">Done</button><button class="btn grow" data-act="speed" data-s="${sc}" data-primary>Play again</button>`;
+  };
+  timer = setInterval(() => { left--; const t = $('#spT', body); if (t) t.textContent = left; if (left <= 0) end(); }, 1000);
+  nextQ();
+  return () => clearInterval(timer);
+};
+
+STEP.summary = (st, body, foot) => {
+  const F = Flow.cur, res = F.results;
+  const firstTry = res.filter(r => r.g >= 2).length;
+  let title = 'Nice work', lead = '';
+  if (st.kind === 'lesson') {
+    const set = st.set, byK = {};
+    res.forEach(r => { if (!(r.k in byK)) byK[r.k] = r.g; });
+    setKana(set).forEach(k => grade(k, k in byK ? Math.min(byK[k], 2) : 1));
+    Store.update(s => { s.done[set.id] = s.done[set.id] || Date.now(); });
+    title = 'Lesson complete';
+    const nd = Math.min(...setKana(set).map(k => (Store.get().srs[k] || {}).d || Infinity));
+    lead = `${setKana(set).length} kana added to your reviews. The first review is ${when(nd)}.`;
+  } else if (st.kind === 'review') {
+    title = res.length ? 'Review done' : 'Nothing to review';
+    const nd = Object.values(Store.get().srs).map(r => r.d).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
+    lead = `${firstTry} of ${res.length} right first time.${nd ? ` Next review ${when(nd)}.` : ''}`;
+    Store.update(() => {});
+  } else {
+    title = st.kind === 'words' ? 'Words done' : 'Practice done';
+    lead = `${firstTry} of ${res.length} right first time. Practice doesn't change your review schedule.`;
+    Store.update(() => {});
+  }
+  const seen = new Set();
+  const cells = res.filter(r => !seen.has(r.k) && seen.add(r.k)).map(r => `<div class="sum-k"><span class="kk" lang="ja">${esc(r.k)}</span>${miniStamp(r.kind === 'perfect' ? 'perfect' : r.g ? 'good' : 'weak')}<small>${esc(DATA.kana[r.k] ? label(r.k) : wordOf(r.k).r)}</small></div>`).join('');
+  body.innerHTML = `<section class="summary"><svg viewBox="0 0 109 109" width="120" height="120" aria-hidden="true"></svg><h2>${esc(title)}</h2><p class="muted">${esc(lead)}</p><div class="sum-grid">${cells}</div></section>`;
+  body.querySelector('svg').appendChild(stampEl(firstTry === res.length && res.length ? 'perfect' : 'good', 3));
+  const nx = st.kind === 'lesson' ? nextSet() : null;
+  const due = dueKeys().length;
+  foot.innerHTML = nx ? `<button class="btn line" data-act="flow-close">Done</button><button class="btn grow" data-act="start" data-set="${nx.id}" data-primary>Next: ${esc(nx.t)}</button>`
+    : st.kind === 'review' && due ? `<button class="btn line" data-act="flow-close">Done</button><button class="btn grow" data-act="review" data-primary>Review ${due} more</button>`
+      : `<button class="btn grow" data-act="flow-close" data-primary>Done</button>`;
+  $('#ovBar').style.width = '100%';
+  return null;
+};
+
+function lessonSteps(set) {
+  const ks = setKana(set), S = Store.get().settings, steps = [];
+  for (const k of ks) {
+    steps.push({ t: 'meet', k });
+    if (!writable(k)) continue;
+    if (set.g === 'basic') steps.push({ t: 'write', k, mode: 'trace' });
+    const reps = set.g === 'basic' ? S.reps : 1;
+    for (let r = 1; r <= reps; r++) steps.push({ t: 'write', k, mode: 'memory', rep: r, reps });
+  }
+  shuffle(ks).forEach((k, i) => {
+    if (writable(k) && (set.g === 'basic' || i % 2 === 0 || !hasSound(k))) steps.push({ t: 'write', k, mode: 'memory', quiz: true });
+    else steps.push({ t: 'choice', k, card: hasSound(k) ? 'listen' : 'read', quiz: true });
+  });
+  steps.push({ t: 'summary', kind: 'lesson', set });
+  return steps;
+}
+function cardFor(k) {
+  const c = Store.get().settings.cards, r = Store.get().srs[k] || {};
+  let types = Object.keys(c).filter(t => c[t]);
+  if (!types.length) types = ['write'];
+  let ok = types.filter(t => (t !== 'write' || writable(k)) && (t !== 'listen' || hasSound(k)) && (t === 'write' || !SILENT.has(k)));
+  if (!ok.length) ok = writable(k) ? ['write'] : ['read'];
+  // each question type is weighted by how often you miss it, so weak skills come up more
+  const code = { write: 'w', read: 'r', listen: 'l' };
+  const wts = ok.map(t => { const s = (r.k || {})[code[t]] || [0, 0]; return (t === 'write' ? 2 : 1) * (1 + 3 * (s[1] + 1) / (s[0] + s[1] + 2)); });
+  let x = Math.random() * wts.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ok.length; i++) { x -= wts[i]; if (x <= 0) return ok[i]; }
+  return ok[0];
+}
+function startLesson(id) {
+  const set = DATA.sets.find(s => s.id === id);
+  if (!set) return;
+  if (Flow.cur) Flow.close(true);
+  Flow.open({ title: `${SCRIPT[set.s]}: ${set.t}`, steps: lessonSteps(set), confirmClose: true });
+}
+function startReview() {
+  const keys = dueKeys().slice(0, Store.get().settings.session);
+  if (!keys.length) { toast('Nothing is due right now.'); return; }
+  if (Flow.cur) Flow.close(true);
+  Flow.open({ title: 'Review', steps: shuffle(keys).map(k => ({ t: 'card', k, card: cardFor(k), graded: true })).concat({ t: 'summary', kind: 'review' }) });
+}
+function startPractice(keys, title, writeOnly, pool) {
+  if (!keys.length) return;
+  const steps = shuffle(keys).slice(0, 24).map(k => ({ t: 'card', k, card: writeOnly && writable(k) ? 'write' : cardFor(k), graded: false, pool: pool && pool[k] }));
+  Flow.open({ title: title || 'Practice', steps: steps.concat({ t: 'summary', kind: 'practice' }) });
+}
+function startLookalikes() {
+  const s = Store.get().srs, keys = [], pool = {};
+  LOOKALIKES.forEach(g => { const got = Array.from(g).filter(k => s[k]); if (got.length >= 2) got.forEach(k => { keys.push(k); pool[k] = Array.from(g); }); });
+  if (keys.length < 2) return toast('Learn a few more kana first. Look-alikes need both kana of a pair.');
+  const steps = shuffle(keys).slice(0, 16).map(k => ({ t: 'card', k, card: hasSound(k) && Math.random() < 0.6 ? 'listen' : 'read', graded: false, pool: pool[k] }));
+  Flow.open({ title: 'Look-alikes', steps: steps.concat({ t: 'summary', kind: 'practice' }) });
+}
+function startWords(card) {
+  const list = shuffle(WORDS.filter(x => unlocked(x.w) && (card !== 'write' || Array.from(x.w).length <= 6)));
+  if (!list.length) return toast('Finish a lesson or two to unlock words.');
+  const n = card === 'write' ? 6 : 10;
+  Flow.open({ title: card === 'write' ? 'Write words' : card === 'listen' ? 'Listen to words' : 'Read words', steps: list.slice(0, n).map(x => ({ t: 'word', w: x.w, card })).concat({ t: 'summary', kind: 'words' }) });
+}
+function practiseOne(k) {
+  const steps = writable(k) ? [{ t: 'meet', k }, { t: 'write', k, mode: 'trace' }, { t: 'write', k, mode: 'memory', rep: 1, reps: 2 }, { t: 'write', k, mode: 'memory', rep: 2, reps: 2 }] : [{ t: 'meet', k }];
+  Flow.open({ title: `Practise ${k}`, steps });
+}
+
+/* ---------------- tabs ---------------- */
+const UI = { tab: 'learn', script: null, chartScript: 'h', pick: new Set() };
+function goalRing() {
+  const g = Store.get().settings.goal, n = Store.get().days[today()] || 0, C = 2 * Math.PI * 11, p = Math.min(1, n / g);
+  const b = $('#goal');
+  b.className = 'goal' + (n >= g ? ' met' : '');
+  b.innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="tr" cx="14" cy="14" r="11"/><circle class="pg" cx="14" cy="14" r="11" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}"/></svg><span>${n}/${g} today</span>`;
+  b.setAttribute('aria-label', `${n} of ${g} answers today${streak() ? `, ${streak()}-day streak` : ''}`);
+}
+function renderTab(t) {
+  if (t) UI.tab = t;
+  if (!DATA) return;
+  $$('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === UI.tab ? 'page' : 'false'));
+  const due = dueKeys().length;
+  $$('.tabs .badge').forEach(b => { b.textContent = due; b.hidden = !due; });
+  goalRing();
+  const main = $('#main');
+  main.innerHTML = ({ learn: viewLearn, review: viewReview, words: viewWords, chart: viewChart, settings: viewSettings })[UI.tab]();
+  if (UI.tab === 'learn') { const h = $('.hero-cell', main); if (h && h.querySelector('.mk')) UI.heroAnim = animate(h); }
+  if (UI.tab === 'settings') renderSync($('#syncState'));
+}
+function dots(ks) {
+  const srs = Store.get().srs;
+  return ks.map(k => { const l = levelOf(srs[k]); return `<i class="${l ? 'l' + l : ''}" title="${esc(k)}: ${LEVELS[l]}"></i>`; }).join('');
+}
+function installBanner() {
+  if (!WEB || standalone() || !(iOS || macSafari)) return '';
+  try { if (localStorage.getItem('kako.noinstall')) return ''; } catch (e) { /* ignore */ }
+  return `<div class="note-banner">${ic('share')}<p>Install Kakō: ${iOS ? 'tap <b>Share</b>, then <b>Add to Home Screen</b>' : 'in Safari choose <b>File</b>, then <b>Add to Dock</b>'}. It opens like an app, works offline and keeps its own progress, so install before you start.</p><button class="icon-btn plain" data-act="noinstall" aria-label="Dismiss">${ic('close')}</button></div>`;
+}
+function viewLearn() {
+  const st = Store.get(), nx = nextSet(), due = dueKeys().length;
+  const learned = Object.keys(st.srs).length;
+  UI.script = UI.script || (nx ? nx.s : 'h');
+  let hero;
+  if (nx) {
+    const ks = setKana(nx), first = !learned;
+    const lead = first ? 'Each kana is shown, spoken, then written by you, stroke by stroke. Start with the five vowels.'
+      : `${SCRIPT[nx.s]}, ${GROUP[nx.g].toLowerCase()}. ${ks.length} new kana to see, hear and write.`;
+    hero = `<section class="hero">
+      <button class="hero-cell" data-act="hero" data-k="${esc(ks[0])}" aria-label="Hear ${esc(ks[0])} and watch its strokes">${animCells(ks[0], false)}</button>
+      <div class="hero-info">
+        <p class="kicker">${first ? 'Your first lesson' : 'Next lesson'}</p>
+        <h1>${esc(nx.t)}</h1>
+        <p class="lead">${esc(lead)}</p>
+        <p class="preview" lang="ja">${ks.map(esc).join(' ')}</p>
+        <div class="row">${due ? `<button class="btn" data-act="review">Review ${due} kana</button><button class="btn line" data-act="start" data-set="${nx.id}">Start lesson</button>` : `<button class="btn" data-act="start" data-set="${nx.id}">Start lesson</button>`}</div>
+        ${due ? '<p class="muted" style="margin-top:10px;font-size:14px">Reviews first keeps what you learned fresh.</p>' : ''}
+        ${learned ? `<div class="stats"><div class="stat"><b>${learned}</b><span>kana learned</span></div><div class="stat"><b>${streak()}</b><span>day streak</span></div><div class="stat"><b>${st.days[today()] || 0}</b><span>answers today</span></div></div>` : ''}
+      </div></section>`;
+  } else {
+    hero = `<section class="hero"><div class="hero-cell"><div class="writer"><div class="cw"><svg class="cell" viewBox="0 0 109 109" aria-hidden="true">${GUIDE}<path d="${STAMPS.perfect}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></svg></div></div></div><div class="hero-info"><h1>Every lesson done</h1><p class="lead">Keep the kana fresh with reviews, words and practice.</p><div class="row"><button class="btn" data-act="review" ${due ? '' : 'disabled'}>${due ? `Review ${due}` : 'No reviews due'}</button><button class="btn line" data-act="tab" data-tab="words">Words</button></div></div></section>`;
+  }
+  const sc = UI.script;
+  const groups = ['basic', 'dakuten', 'combo', 'ext'].map(g => {
+    const sets = DATA.sets.filter(s => s.s === sc && s.g === g);
+    if (!sets.length) return '';
+    return `<h3 class="group-h">${GROUP[g]}</h3><div class="lessons">${sets.map(s => {
+      const ks = setKana(s), isNext = nx && nx.id === s.id, done = st.done[s.id];
+      return `<button class="lesson" data-act="lesson" data-set="${s.id}"><span class="l-title">${esc(s.t)}</span><span class="l-kana" lang="ja">${ks.map(esc).join(' ')}</span><span class="l-side"><span class="dots">${dots(ks)}</span><span class="l-state${isNext ? ' next' : ''}">${done ? 'Done' : isNext ? 'Up next' : 'Not started'}</span></span></button>`;
+    }).join('')}</div>`;
+  }).join('');
+  return `${installBanner()}${hero}<div class="bar2"><h2>Lessons</h2><div class="seg" role="group" aria-label="Writing system">${['h', 'k'].map(x => `<button data-act="script" data-s="${x}" aria-pressed="${sc === x}">${SCRIPT[x]}</button>`).join('')}</div></div>${groups}`;
+}
+function heatmap() {
+  const days = Store.get().days, cells = [];
+  const end = new Date(); end.setHours(0, 0, 0, 0);
+  const start = new Date(end); start.setDate(start.getDate() - 7 * 15);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  for (let d = new Date(start); cells.length < 7 * 16; d.setDate(d.getDate() + 1)) {
+    const n = days[today(d)] || 0, fut = d > end;
+    cells.push(`<i class="${fut ? 'fut' : n >= 40 ? 'h3' : n >= 15 ? 'h2' : n > 0 ? 'h1' : ''}" title="${today(d)}: ${n}"></i>`);
+  }
+  return `<div class="heat" role="img" aria-label="Answers per day over the last 16 weeks">${cells.join('')}</div>`;
+}
+function viewReview() {
+  const st = Store.get(), due = dueKeys(), now = Date.now();
+  const recs = Object.values(st.srs), counts = [0, 0, 0, 0, 0];
+  recs.forEach(r => counts[levelOf(r)]++);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const s0 = new Date(); s0.setHours(0, 0, 0, 0); s0.setDate(s0.getDate() + i);
+    const end = s0.getTime() + D;
+    days.push({ l: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : s0.toLocaleDateString(undefined, { weekday: 'long' }), n: recs.filter(r => r.d < end && (i === 0 || r.d >= s0.getTime())).length });
+  }
+  const mx = Math.max(1, ...days.map(d => d.n));
+  const nd = recs.map(r => r.d).filter(d => d > now).sort((a, b) => a - b)[0];
+  const trouble = troubleKeys();
+  const learnedSets = DATA.sets.filter(s => st.done[s.id]);
+  const pickKeys = DATA.sets.filter(s => UI.pick.has(s.id)).flatMap(setKana);
+  const hasH = Object.keys(st.srs).some(k => scriptOf(k) === 'h'), hasK = Object.keys(st.srs).some(k => scriptOf(k) === 'k');
+  return `<section class="rv">
+    <h1>${due.length ? `${due.length} kana to review` : recs.length ? 'All caught up' : 'Nothing to review yet'}</h1>
+    <p class="lead">${due.length ? 'Spaced repetition: each kana comes back just before you would forget it. Get it right and the gap grows; miss it and it comes back in 10 minutes.' : recs.length ? `Next review ${nd ? when(nd) : 'soon'}. The practice below doesn't change the schedule.` : 'Finish a lesson and its kana show up here for review.'}</p>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="review" ${due.length ? '' : 'disabled'}>Start review${due.length > st.settings.session ? ` (${st.settings.session})` : ''}</button></div>
+    ${recs.length ? `<div class="levels">${LEVELS.slice(1).map((l, i) => `<div><b>${counts[i + 1]}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="block"><h2>Coming up this week</h2>${days.map(d => `<div class="ub"><span>${esc(d.l)}</span><span class="track"><i style="width:${(100 * d.n / mx).toFixed(0)}%"></i></span><b>${d.n}</b></div>`).join('')}</div>` : ''}
+    <div class="block"><h2>Practice</h2><div class="tiles">
+      <button class="tile" data-act="lookalikes" ${recs.length >= 2 ? '' : 'disabled'}><span class="jp">ぬ め  シ ツ</span><b>Look-alikes</b><span>Tell apart kana that are easy to mix up.</span></button>
+      <button class="tile" data-act="speed" data-s="h" ${hasH ? '' : 'disabled'}><span class="jp">あ → a</span><b>Hiragana speed round</b><span>60 seconds. Best: ${st.best['speed-h'] || 0}</span></button>
+      <button class="tile" data-act="speed" data-s="k" ${hasK ? '' : 'disabled'}><span class="jp">ア → a</span><b>Katakana speed round</b><span>60 seconds. Best: ${st.best['speed-k'] || 0}</span></button>
+      <button class="tile" data-act="trouble" ${trouble.length ? '' : 'disabled'}><span class="jp">${trouble.slice(0, 4).map(esc).join(' ') || '—'}</span><b>Trouble kana</b><span>${trouble.length ? `${trouble.length} kana you miss most often.` : 'None yet. Kana you keep missing land here.'}</span></button>
+    </div></div>
+    <div class="block"><h2>Pick lessons to practise</h2>
+      ${learnedSets.length ? `<div class="chips">${learnedSets.map(s => `<button class="chip" data-act="pick" data-set="${s.id}" aria-pressed="${UI.pick.has(s.id)}" lang="ja">${esc(s.t)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn line" data-act="practice" ${pickKeys.length ? '' : 'disabled'}>Practise mixed</button><button class="btn line" data-act="practice-write" ${pickKeys.length ? '' : 'disabled'}>Writing only</button></div>` : '<p class="muted">No lessons done yet.</p>'}
+    </div>
+    <div class="block"><h2>Your practice</h2>${heatmap()}<p class="muted" style="margin-top:8px;font-size:14px">Each square is a day. Darker means more answers.</p></div>
+  </section>`;
+}
+function viewWords() {
+  const open = WORDS.filter(x => unlocked(x.w));
+  const sorted = WORDS.slice().sort((a, b) => (unlocked(b.w) - unlocked(a.w)) || a.r.localeCompare(b.r));
+  return `<section class="rv"><h1>Words</h1>
+    <p class="lead">${open.length ? `${open.length} of ${WORDS.length} words use only kana you've learned. Read them, hear them and write them.` : 'Words unlock as you learn the kana in them. Finish the あ and か rows to unlock your first ones.'}</p>
+    <div class="block"><div class="tiles">
+      <button class="tile" data-act="words" data-c="read" ${open.length ? '' : 'disabled'}><span class="jp">ねこ → cat</span><b>Read words</b><span>See a word, pick its meaning.</span></button>
+      <button class="tile" data-act="words" data-c="listen" ${open.length ? '' : 'disabled'}><span class="jp">♪ → ねこ</span><b>Listen</b><span>Hear a word, pick how it's written.</span></button>
+      <button class="tile" data-act="words" data-c="write" ${open.length ? '' : 'disabled'}><span class="jp">cat → ねこ</span><b>Write words</b><span>Write each word, kana by kana.</span></button>
+    </div></div>
+    <div class="block"><h2>All words</h2><div class="wordlist">${sorted.map(x => `<div class="wl${unlocked(x.w) ? '' : ' locked'}"><div><span class="w" lang="ja">${esc(x.w)}</span><br><span class="r">${esc(x.r)}: ${esc(x.m)}</span></div><button class="snd small" data-act="word" data-w="${esc(x.w)}" aria-label="Play ${esc(x.r)}">${ic('speaker')}</button></div>`).join('')}</div></div>
+  </section>`;
+}
+const GOJUON = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や・ゆ・よ', 'らりるれろ', 'わ・・・を', 'ん・・・・'];
+const DAKU = ['がぎぐげご', 'ざじずぜぞ', 'だぢづでど', 'ばびぶべぼ', 'ぱぴぷぺぽ', 'っ・・・・'];
+const YOON = ['き', 'し', 'ち', 'に', 'ひ', 'み', 'り', 'ぎ', 'じ', 'び', 'ぴ'];
+function viewChart() {
+  const sc = UI.chartScript, st = Store.get(), now = Date.now();
+  const conv = s => sc === 'k' ? toKata(s) : s;
+  const cell = k => {
+    if (k === '・' || !DATA.kana[k]) return '<span class="kc blank"></span>';
+    const r = st.srs[k], l = levelOf(r);
+    return `<button class="kc${l ? ' l' + l : ''}${k.length > 1 ? ' two' : ''}" data-act="kana" data-k="${esc(k)}" aria-label="${esc(k)}, ${esc(label(k))}, ${LEVELS[l]}"><span class="kk" lang="ja">${esc(k)}</span><small>${esc(label(k))}</small>${r && r.d <= now ? '<i class="due-dot"></i>' : ''}</button>`;
+  };
+  const grid = (rows, cols) => `<div class="chart" style="--cols:${cols}">${rows.map(row => row.map(cell).join('')).join('')}</div>`;
+  const basic = GOJUON.map(r => Array.from(conv(r)));
+  if (sc === 'k') basic[10] = ['ン', 'ー', '・', '・', '・'];
+  const daku = DAKU.map(r => Array.from(conv(r)));
+  const yoon = YOON.map(c => ['ゃ', 'ゅ', 'ょ'].map(y => conv(c + y)));
+  const ext = [['ファ', 'フィ', 'フェ', 'フォ'], ['ティ', 'ディ', 'ウィ', 'ウェ'], ['ウォ', 'シェ', 'ジェ', 'チェ'], ['ヴ', '・', '・', '・']];
+  const all = Object.keys(DATA.kana).filter(k => scriptOf(k) === sc);
+  const known = all.filter(k => st.srs[k]).length;
+  return `<div class="chart-top"><h1>${SCRIPT[sc]}</h1><div class="seg" role="group" aria-label="Writing system">${['h', 'k'].map(x => `<button data-act="chart-script" data-s="${x}" aria-pressed="${sc === x}">${SCRIPT[x]}</button>`).join('')}</div></div>
+    <p class="muted">${known} of ${all.length} learned. Tap a kana to hear it, watch its strokes and practise it.</p>
+    <div class="key">${LEVELS.map((l, i) => `<span><i style="background:var(--lv${i})"></i>${l}</span>`).join('')}<span><i style="background:var(--red);border-radius:50%;width:8px;height:8px;border:0"></i>Due</span></div>
+    <div class="chart-sec"><div><h2>Basic</h2>${grid(basic, 5)}</div>
+    <div><h2>Voiced sounds</h2>${grid(daku, 5)}<h2 style="margin-top:24px">Combinations</h2><div style="max-width:340px">${grid(yoon, 3)}</div>${sc === 'k' ? `<h2 style="margin-top:24px">Extra sounds</h2><div style="max-width:450px">${grid(ext, 4)}</div>` : ''}</div></div>`;
+}
+function viewSettings() {
+  const S = Store.get().settings;
+  const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-act="set" data-key="${key}" data-v="${esc(String(v))}" aria-pressed="${String(S[key]) === String(v)}">${esc(l)}</button>`).join('')}</div>`;
+  const sw = (key, id) => `<input type="checkbox" class="switch" id="${id}" data-act="toggle" data-key="${key}" ${S[key] ? 'checked' : ''}>`;
+  return `<section class="set"><h1 class="page-h">Settings</h1><p id="syncState" class="sync"></p>
+  <h2>Look</h2>
+  <div class="opt-row"><div><span class="t">Theme</span><span class="d">Auto follows your phone.</span></div>${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div>
+  <h2>Sound</h2>
+  <div class="opt-row"><div><label for="o-ap">Say each kana automatically</label><span class="d">Plays the sound as soon as a letter appears.</span></div>${sw('autoplay', 'o-ap')}</div>
+  <div class="opt-row"><div><span class="t">Voice</span><span class="d" id="voiceNote">${esc(voiceNote())}</span></div>${seg('voice', [['builtin', 'Built-in'], ['device', 'Device voice']])}</div>
+  <div class="opt-row"><div><span class="t">Test the sound</span><span class="d">If you hear nothing, turn the volume up. Sound may not play while you're on a call.</span></div><button class="btn line small" data-act="test-sound">${ic('speaker')}Play あ か さ</button></div>
+  <h2>Writing</h2>
+  <div class="opt-row"><div><span class="t">How strict</span><span class="d">How closely each stroke must match. Stroke order and direction always count.</span></div>${seg('strict', [['relaxed', 'Relaxed'], ['normal', 'Normal'], ['strict', 'Strict']])}</div>
+  <div class="opt-row"><div><label for="o-snap">Tidy my strokes</label><span class="d">Each correct stroke settles into the model shape. Off keeps your own handwriting.</span></div>${sw('snap', 'o-snap')}</div>
+  <div class="opt-row"><div><label for="o-num">Stroke numbers</label><span class="d">Number the strokes in the stroke-order animation.</span></div>${sw('nums', 'o-num')}</div>
+  <h2>Lessons and reviews</h2>
+  <div class="opt-row"><div><span class="t">Daily goal</span><span class="d">Answers per day. The ring at the top fills as you go.</span></div>${seg('goal', [[10, '10'], [20, '20'], [30, '30'], [50, '50']])}</div>
+  <div class="opt-row"><div><span class="t">Writing from memory</span><span class="d">Times you write each new kana after tracing it.</span></div>${seg('reps', [[1, '1'], [2, '2'], [3, '3']])}</div>
+  <div class="opt-row"><div><label for="o-rom">Show romaji in quizzes</label><span class="d">Off means you write from the sound alone.</span></div>${sw('romaji', 'o-rom')}</div>
+  <div class="opt-row"><div><label for="o-auto">Move on after a correct answer</label><span class="d">Skips the Next button when you get it right.</span></div>${sw('autonext', 'o-auto')}</div>
+  <div class="opt-row"><div><span class="t">Review length</span><span class="d">Most kana per review session.</span></div>${seg('session', [[10, '10'], [20, '20'], [30, '30'], [50, '50']])}</div>
+  <div class="opt-row"><div><span class="t">Review questions</span><span class="d">Writing comes up most. Types you miss more come up more.</span></div><div class="checks">${[['write', 'Write'], ['read', 'Read'], ['listen', 'Listen']].map(([k, l]) => `<label><input type="checkbox" data-act="card" data-k="${k}" ${S.cards[k] ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
+  <h2>Your progress</h2>
+  <div class="opt-row"><div><span class="t">Back up</span><span class="d">Copy your progress as text, or paste a backup to restore it on another device.</span></div><div class="row"><button class="btn line small" data-act="export">Copy backup</button><button class="btn line small" data-act="import">Restore</button></div></div>
+  <div class="opt-row"><div><span class="t">Start over</span><span class="d">Clears lessons, reviews and memory hooks.</span></div><button class="btn line small" data-act="reset">Reset progress</button></div>
+  ${WEB ? '' : '<div class="opt-row"><div><span class="t">Share Kakō</span><span class="d">Their progress is saved separately from yours.</span></div><claude-share></claude-share></div>'}
+  <p class="credits">Kakō is free, with no ads${WEB ? '' : ' and no account beyond Claude'}. Stroke data: <a href="https://kanjivg.tagaini.net" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0, adapted. Brush rendering: perfect-freehand by Steve Ruiz (MIT). Built-in voice: HTS voice “Mei”, Nagoya Institute of Technology (CC BY 3.0), via Open JTalk. Fonts: Klee One and BIZ UDPGothic (SIL Open Font License). Version ${esc(CFG.version)}.</p>
+  </section>`;
+}
+
+/* ---------------- sheets & dialogs ---------------- */
+let sheetClose = null;
+function sheet(html, onClose) {
+  closeSheet();
+  const scrim = div('scrim', `<div class="sheet" role="dialog" aria-modal="true"><button class="icon-btn plain x" data-close aria-label="Close">${ic('close')}</button>${html}</div>`);
+  document.body.appendChild(scrim);
+  const prev = document.activeElement;
+  const close = () => { scrim.remove(); sheetClose = null; if (onClose) onClose(); if (prev && prev.focus) prev.focus({ preventScroll: true }); };
+  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-close]')) close(); });
+  sheetClose = close;
+  const f = scrim.querySelector('[data-focus]');
+  if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
+  return scrim;
+}
+function closeSheet() { if (sheetClose) sheetClose(); }
+function dialog({ title, text, ok, cancel, input }) {
+  return new Promise(res => {
+    let val = null;
+    const sc = sheet(`<div class="dlg"><h2>${esc(title)}</h2>${text ? `<p class="muted">${esc(text)}</p>` : ''}${input ? `<textarea class="note" data-focus placeholder="${esc(input)}"></textarea>` : ''}<div class="row"><button class="btn" data-ok ${input ? '' : 'data-focus'}>${esc(ok)}</button>${cancel ? `<button class="btn line" data-close>${esc(cancel)}</button>` : ''}</div></div>`, () => res(val));
+    sc.querySelector('[data-ok]').onclick = () => { val = input ? sc.querySelector('textarea').value : true; closeSheet(); };
+  });
+}
+function kanaSheet(k) {
+  const inf = info(k), r = Store.get().srs[k], l = levelOf(r), notes = notesFor(k);
+  const acc = r && r.n ? Math.round(100 * r.c / Math.max(1, r.c + r.w)) : null;
+  const sc = sheet(`<div class="detail"><button class="meet-art" data-act="tapletter" data-k="${esc(k)}" aria-label="Hear ${esc(k)} and watch its strokes">${animCells(k, Store.get().settings.nums)}</button>
+    <div class="meet-info"><div class="say-row"><span class="romaji">${esc(label(k))}</span><button class="snd" data-act="say" data-k="${esc(k)}" aria-label="Play the sound">${ic('speaker')}</button></div>
+    <span class="lv-pill"><i style="background:var(--lv${l})"></i><span>${LEVELS[l]}${r ? `<span class="muted" style="font-weight:400">: next review ${when(r.d)}${acc != null ? `, ${acc}% right` : ''}${r.l ? `, forgotten ${r.l} time${r.l === 1 ? '' : 's'}` : ''}</span>` : ''}</span></span>
+    ${micBlock(k)}
+    <div class="mn-wrap">${mnBlock(k, mnemonic(k))}</div>
+    ${exBlock(inf.ex)}
+    ${notes.map(n => `<p class="fact">${fmt(n)}</p>`).join('')}
+    <div class="row">${writable(k) ? `<button class="btn" data-act="practise-one" data-k="${esc(k)}">Practise writing</button>` : ''}<button class="btn line" data-act="replay-sheet">${ic('replay')}Strokes</button></div></div></div>`, () => anim && anim.cancel());
+  const art = $('.meet-art', sc);
+  let anim = animate(art);
+  sc.addEventListener('click', e => { if (e.target.closest('[data-act=replay-sheet], .meet-art')) { anim.cancel(); anim = animate(art); } });
+  say(k);
+}
+async function editNote(k, btn) {
+  const cur = (Store.get().notes[k] || {}).text || '';
+  const v = await new Promise(res => {
+    let val = null;
+    const sc = sheet(`<div class="dlg"><h2>Memory hook for <span class="jp">${esc(k)}</span></h2><p class="muted">A picture or story that ties the shape to the sound. Leave it empty to use the built-in one.</p><textarea class="note" data-focus maxlength="300">${esc(cur)}</textarea><div class="row"><button class="btn" data-ok>Save</button><button class="btn line" data-close>Cancel</button></div></div>`, () => res(val));
+    sc.querySelector('[data-ok]').onclick = () => { val = sc.querySelector('textarea').value.trim(); closeSheet(); };
+  });
+  if (v === null) return;
+  Store.update(s => { s.notes[k] = { text: v, t: Date.now() }; }, true);
+  const wrap = btn && btn.closest('.mn-wrap');
+  if (wrap) wrap.innerHTML = mnBlock(k, mnemonic(k));
+  toast(v ? 'Memory hook saved' : 'Using the built-in hook');
+}
+let toastT = 0;
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t;
+  el.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+/* ---------------- theme ---------------- */
+function isDark() {
+  const r = document.documentElement;
+  if (r.dataset.mode) return r.dataset.mode === 'dark';
+  if (r.dataset.theme) return r.dataset.theme === 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function applyTheme() {
+  const m = Store.get().settings.theme;
+  if (m === 'light' || m === 'dark') document.documentElement.dataset.mode = m; else delete document.documentElement.dataset.mode;
+  const dark = isDark();
+  const b = $('#themeBtn');
+  if (b) { b.innerHTML = ic(dark ? 'sun' : 'moon'); b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
+  $$('meta[name=theme-color]').forEach(x => x.setAttribute('content', dark ? '#000000' : '#ffffff'));
+}
+function setSetting(key, v) {
+  Store.update(s => { s.settings[key] = v; s.settings.t = Date.now(); }, true);
+  if (key === 'theme') applyTheme();
+}
+
+/* ---------------- actions ---------------- */
+const ACT = {
+  tab: b => { renderTab(b.dataset.tab); window.scrollTo(0, 0); },
+  start: b => { closeSheet(); startLesson(b.dataset.set); },
+  lesson: b => {
+    const set = DATA.sets.find(s => s.id === b.dataset.set);
+    if (!Store.get().done[set.id]) return startLesson(set.id);
+    sheet(`<div class="dlg"><h2>${esc(set.t)}</h2><p class="preview" lang="ja" style="margin:0">${setKana(set).map(esc).join(' ')}</p><p class="muted">You've done this lesson. Practise these kana, or go through the whole lesson again.</p><div class="row"><button class="btn" data-act="practice-set" data-set="${set.id}" data-focus>Practise</button><button class="btn line" data-act="start" data-set="${set.id}">Redo lesson</button></div></div>`);
+  },
+  'practice-set': b => { closeSheet(); const set = DATA.sets.find(s => s.id === b.dataset.set); startPractice(setKana(set), `Practise ${set.t}`); },
+  review: () => startReview(),
+  hero: b => { if (UI.heroAnim) UI.heroAnim.cancel(); UI.heroAnim = animate($('.hero-cell')); if (b.dataset.k) say(b.dataset.k); },
+  tapletter: b => say(b.dataset.k),
+  script: b => { UI.script = b.dataset.s; renderTab(); },
+  'chart-script': b => { UI.chartScript = b.dataset.s; renderTab(); },
+  kana: b => kanaSheet(b.dataset.k),
+  'practise-one': b => { closeSheet(); practiseOne(b.dataset.k); },
+  say: b => say(b.dataset.k, b),
+  word: b => sayWord(b.dataset.w, b),
+  sayit: b => Mic.sayIt(b.dataset.k, b),
+  compare: b => Mic.compare(b.dataset.k),
+  note: b => editNote(b.dataset.k, b),
+  next: () => Flow.next(),
+  'flow-close': () => Flow.close(),
+  pick: b => { const id = b.dataset.set; if (UI.pick.has(id)) UI.pick.delete(id); else UI.pick.add(id); renderTab(); },
+  practice: () => startPractice(DATA.sets.filter(s => UI.pick.has(s.id)).flatMap(setKana), 'Practice'),
+  'practice-write': () => startPractice(DATA.sets.filter(s => UI.pick.has(s.id)).flatMap(setKana), 'Writing practice', true),
+  lookalikes: () => startLookalikes(),
+  trouble: () => startPractice(troubleKeys(), 'Trouble kana'),
+  speed: b => { if (Flow.cur) Flow.close(true); Flow.open({ title: 'Speed round', steps: [{ t: 'speed', script: b.dataset.s }] }); },
+  words: b => startWords(b.dataset.c),
+  noinstall: () => { try { localStorage.setItem('kako.noinstall', '1'); } catch (e) { /* ignore */ } renderTab(); },
+  goal: () => toast(`${Store.get().days[today()] || 0} of ${Store.get().settings.goal} answers today${streak() ? `. ${streak()}-day streak` : ''}`),
+  theme: () => { setSetting('theme', isDark() ? 'light' : 'dark'); if (UI.tab === 'settings') renderTab(); },
+  set: b => { const v = b.dataset.v, key = b.dataset.key; setSetting(key, /^\d+$/.test(v) ? +v : v); renderTab(); },
+  'test-sound': async () => { Sound.unlock(); for (const k of ['あ', 'か', 'さ']) { await say(k); await wait(250); } },
+  export: async () => {
+    const text = JSON.stringify(Store.get());
+    try { await navigator.clipboard.writeText(text); toast('Backup copied. Paste it somewhere safe.'); }
+    catch (e) { sheet(`<div class="dlg"><h2>Your backup</h2><p class="muted">Copy this text and keep it somewhere safe.</p><textarea class="note" readonly style="min-height:160px">${esc(text)}</textarea></div>`); }
+  },
+  import: async () => {
+    const v = await dialog({ title: 'Restore a backup', text: 'Paste the backup text. It is combined with your current progress.', ok: 'Restore', cancel: 'Cancel', input: 'Paste backup here' });
+    if (!v) return;
+    try {
+      const o = JSON.parse(v);
+      if (!o || typeof o !== 'object' || !o.srs) throw new Error('bad');
+      for (const k of Object.keys(o.srs)) if (!DATA.kana[k]) delete o.srs[k];
+      Store.merge(o);
+      toast('Backup restored');
+    } catch (e) { toast("That text isn't a Kakō backup."); }
+  },
+  reset: async () => {
+    const ok = await dialog({ title: 'Reset all progress?', text: `Lessons, reviews, streak and your memory hooks will be cleared${WEB ? ' on this device' : ' on every device'}. Settings stay.`, ok: 'Reset progress', cancel: 'Cancel' });
+    if (!ok) return;
+    const f = fresh(); f.settings = Store.get().settings;
+    Store.replace(f);
+    toast('Progress reset');
+  },
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const a = ACT[b.dataset.act];
+  if (a && b.tagName !== 'INPUT') a(b, e);
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.act === 'toggle') setSetting(t.dataset.key, t.checked);
+  if (t.dataset.act === 'card') setSetting('cards', Object.assign({}, Store.get().settings.cards, { [t.dataset.k]: t.checked }));
+});
+document.addEventListener('keydown', e => {
+  Sound.unlock();
+  if (e.target.closest('textarea, input')) return;
+  if (e.key === 'Escape') { if (sheetClose) return closeSheet(); if (Flow.cur) return Flow.close(); }
+  if (!Flow.cur || sheetClose) return;
+  if (e.key === 'Enter') { const p = $('#ovFoot [data-primary]'); if (p && !p.disabled && !document.activeElement.closest('#ovFoot')) { e.preventDefault(); p.click(); } }
+  else if (e.key === ' ') { const s = $('#ovBody [data-act=say], #ovBody [data-act=word]'); if (s) { e.preventDefault(); s.click(); } }
+  else if (/^[1-4]$/.test(e.key)) { const o = $$('#ovBody .opt')[+e.key - 1]; if (o && !o.disabled) o.click(); }
+});
+['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => Sound.unlock(), { passive: true, capture: true }));
+Store.on(() => { applyTheme(); if (!Flow.cur && !sheetClose) renderTab(); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------------- start ---------------- */
+async function boot() {
+  applyTheme();
+  try {
+    const res = await fetch('data.json');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+  } catch (e) {
+    $('#main').innerHTML = `<div class="loading"><div><p class="jp">書</p><p>The kana data didn't load. Check your connection, then try again.</p><p style="margin-top:14px"><button class="btn" onclick="location.reload()">Try again</button></p></div></div>`;
+    return;
+  }
+  DATA.sets.forEach(s => setKana(s).forEach(k => { SET_OF[k] = s; }));
+  ORDER.push(...DATA.sets);
+  WORDS = DATA.words || [];
+  renderTab('learn');
+  Sound.load('kana').catch(() => {});
+  setTimeout(() => Sound.load('words').catch(() => {}), 2000);
+  Store.connect();
+  if (WEB) {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
+  }
+}
+boot();
+}
+
+</script>
+</body>
+</html>
